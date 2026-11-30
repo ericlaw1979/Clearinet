@@ -681,7 +681,11 @@ namespace Clearinet
                         continue;
                     }
                     // Create a Tab with the title, but don't tell the Inspector about
-                    // its tab yet. We'll only do that if the user actively selects that tab.
+                    // its tab yet.
+                    //
+                    // We'll only do that if the user actively selects that tab, so that
+                    // we don't create any heavyweight UI for tabs that the user does not
+                    // ever use.
                     TabPage pageNew = new TabPage
                     {
                         Tag = oRI,
