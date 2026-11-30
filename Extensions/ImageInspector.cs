@@ -315,7 +315,14 @@ namespace Extensions
                 {
                     ImageCodecInfo encoder = GetEncoder(ImageFormat.Jpeg) ?? throw new InvalidOperationException("Unable to find a JPEG encoder.");
                     EncoderParameters parameters = new EncoderParameters(1);
-                    parameters.Param[0] = new EncoderParameter(Encoder.Quality, 90L); /* TODO: Make configurable. Note you must pass as a LONG. Lame. */
+                    long lngQuality = CApp.Prefs.GetInt32Pref("inspectors.ImageView.convert_to_jpeg.quality", 90);
+                    if (lngQuality == 0)
+                    {
+                        var s = frmPrompt.GetUserString("JPEG Quality", "Enter JPEG quality (1-100):", "90");
+                        long.TryParse(s, out lngQuality);
+                    }
+                    lngQuality = Math.Max(1, Math.Min(100, lngQuality));
+                    parameters.Param[0] = new EncoderParameter(Encoder.Quality, lngQuality);
                     bitmap.Save(outputStream, encoder, parameters);
 
                     var sFilename = string.IsNullOrWhiteSpace(sSuggestedImageFilename) ? $"CONVERTED_{DateTime.Now:H-mm-ss}.jpg" : Path.GetFileNameWithoutExtension(sSuggestedImageFilename) + ".jpg";
