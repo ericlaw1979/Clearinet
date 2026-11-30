@@ -42,6 +42,7 @@
             this.txtMetadata = new System.Windows.Forms.TextBox();
             this.cbxSizing = new System.Windows.Forms.ComboBox();
             this.splitter1 = new System.Windows.Forms.Splitter();
+            this.miToolsConvertToPNG = new System.Windows.Forms.ToolStripMenuItem();
             ((System.ComponentModel.ISupportInitialize)(this.pbImage)).BeginInit();
             this.mnuImage.SuspendLayout();
             this.pnlLeft.SuspendLayout();
@@ -109,7 +110,8 @@
             // miTools
             // 
             this.miTools.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.miToolsConvertToJPEG});
+            this.miToolsConvertToJPEG,
+            this.miToolsConvertToPNG});
             this.miTools.Name = "miTools";
             this.miTools.Size = new System.Drawing.Size(180, 22);
             this.miTools.Text = "&Tools";
@@ -168,6 +170,13 @@
             this.splitter1.TabIndex = 2;
             this.splitter1.TabStop = false;
             // 
+            // miToolsConvertToPNG
+            // 
+            this.miToolsConvertToPNG.Name = "miToolsConvertToPNG";
+            this.miToolsConvertToPNG.Size = new System.Drawing.Size(180, 22);
+            this.miToolsConvertToPNG.Text = "Convert to &PNG";
+            this.miToolsConvertToPNG.Click += new System.EventHandler(this.miToolsConvertToPNG_Click);
+            // 
             // ImageView
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 16F);
@@ -201,5 +210,6 @@
         private System.Windows.Forms.ToolStripMenuItem miShowFullscreen;
         private System.Windows.Forms.ToolStripMenuItem miToolsConvertToJPEG;
         internal System.Windows.Forms.ToolStripMenuItem miTools;
+        private System.Windows.Forms.ToolStripMenuItem miToolsConvertToPNG;
     }
 }

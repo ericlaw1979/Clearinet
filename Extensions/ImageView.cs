@@ -67,6 +67,11 @@ namespace Extensions
             _owner.ConvertToJpegExchange();
         }
 
+        private void miToolsConvertToPNG_Click(object sender, EventArgs e)
+        {
+            _owner.ConvertToPNGExchange();
+        }
+
         private void mnuImage_Opening(object sender, System.ComponentModel.CancelEventArgs e)
         {
             mnuImage.Enabled = (pbImage.Image != null);

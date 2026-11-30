@@ -150,7 +150,8 @@ namespace Extensions
 
         internal void PopulateToolsMenu(ToolStripMenuItem tools)
         {
-            while (tools.DropDownItems.Count > 1) tools.DropDownItems[1].Dispose();
+            // Remove any existing menu items beyond the built-in two (Convert to JPEG, Convert to PNG)
+            while (tools.DropDownItems.Count > 2) tools.DropDownItems[2].Dispose();
             if (imageBody == null) return;
 
             try
@@ -231,8 +232,8 @@ namespace Extensions
                     await Task.Run(() => process.WaitForExit());
                     string outputText = await stdout;
                     string errorText = await stderr;
-                    text = (captureOutput ? "Standard output:\r\n" + outputText : string.Empty)
-                        + (captureError ? "\r\nStandard error:\r\n" + errorText : string.Empty);
+                    text = (captureOutput ? "StdOut:\r\n" + outputText : string.Empty)
+                        + (captureError ? "\r\nStdErr:\r\n" + errorText : string.Empty);
                     if (process.ExitCode != 0)
                         throw new InvalidOperationException($"The image tool exited with code {process.ExitCode}.");
                     if (outputPath != null)
@@ -333,7 +334,27 @@ namespace Extensions
             {
                 CApp.ReportException(eX, "Unable to convert image to JPEG.");
             }
-
+        }
+        internal void ConvertToPNGExchange()
+        {
+            try
+            {
+                var oMS = new MemoryStream();
+                imageRendered.Save(oMS, ImageFormat.Png);
+                byte[] arrBody = oMS.ToArray();
+                using (MemoryStream inputStream = new MemoryStream(arrBody))
+                using (Bitmap bitmap = new Bitmap(inputStream))
+                using (MemoryStream outputStream = new MemoryStream())
+                {
+                    bitmap.Save(outputStream, ImageFormat.Png);
+                    var sFilename = string.IsNullOrWhiteSpace(sSuggestedImageFilename) ? $"CONVERTED_{DateTime.Now:H-mm-ss}.png" : Path.GetFileNameWithoutExtension(sSuggestedImageFilename) + ".png";
+                    CApp.UI.AddFauxExchange($"/{sFilename}", "image/png", outputStream.ToArray());
+                }
+            }
+            catch (Exception eX)
+            {
+                CApp.ReportException(eX, "Unable to convert image to PNG.");
+            }
         }
 
         internal void CopyAsDataUrl()
