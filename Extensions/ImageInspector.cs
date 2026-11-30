@@ -150,7 +150,8 @@ namespace Extensions
 
         internal void PopulateToolsMenu(ToolStripMenuItem tools)
         {
-            while (tools.DropDownItems.Count > 1) tools.DropDownItems[1].Dispose();
+            // Remove any existing menu items beyond the built-in two (Convert to JPEG, Convert to PNG)
+            while (tools.DropDownItems.Count > 2) tools.DropDownItems[2].Dispose();
             if (imageBody == null) return;
 
             try
@@ -231,8 +232,8 @@ namespace Extensions
                     await Task.Run(() => process.WaitForExit());
                     string outputText = await stdout;
                     string errorText = await stderr;
-                    text = (captureOutput ? "Standard output:\r\n" + outputText : string.Empty)
-                        + (captureError ? "\r\nStandard error:\r\n" + errorText : string.Empty);
+                    text = (captureOutput ? "StdOut:\r\n" + outputText : string.Empty)
+                        + (captureError ? "\r\nStdErr:\r\n" + errorText : string.Empty);
                     if (process.ExitCode != 0)
                         throw new InvalidOperationException($"The image tool exited with code {process.ExitCode}.");
                     if (outputPath != null)
@@ -315,7 +316,14 @@ namespace Extensions
                 {
                     ImageCodecInfo encoder = GetEncoder(ImageFormat.Jpeg) ?? throw new InvalidOperationException("Unable to find a JPEG encoder.");
                     EncoderParameters parameters = new EncoderParameters(1);
-                    parameters.Param[0] = new EncoderParameter(Encoder.Quality, 90L); /* TODO: Make configurable. Note you must pass as a LONG. Lame. */
+                    long lngQuality = CApp.Prefs.GetInt32Pref("inspectors.ImageView.convert_to_jpeg.quality", 90);
+                    if (lngQuality == 0)
+                    {
+                        var s = frmPrompt.GetUserString("JPEG Quality", "Enter JPEG quality (1-100):", "90");
+                        long.TryParse(s, out lngQuality);
+                    }
+                    lngQuality = Math.Max(1, Math.Min(100, lngQuality));
+                    parameters.Param[0] = new EncoderParameter(Encoder.Quality, lngQuality);
                     bitmap.Save(outputStream, encoder, parameters);
 
                     var sFilename = string.IsNullOrWhiteSpace(sSuggestedImageFilename) ? $"CONVERTED_{DateTime.Now:H-mm-ss}.jpg" : Path.GetFileNameWithoutExtension(sSuggestedImageFilename) + ".jpg";
@@ -326,7 +334,27 @@ namespace Extensions
             {
                 CApp.ReportException(eX, "Unable to convert image to JPEG.");
             }
-
+        }
+        internal void ConvertToPNGExchange()
+        {
+            try
+            {
+                var oMS = new MemoryStream();
+                imageRendered.Save(oMS, ImageFormat.Png);
+                byte[] arrBody = oMS.ToArray();
+                using (MemoryStream inputStream = new MemoryStream(arrBody))
+                using (Bitmap bitmap = new Bitmap(inputStream))
+                using (MemoryStream outputStream = new MemoryStream())
+                {
+                    bitmap.Save(outputStream, ImageFormat.Png);
+                    var sFilename = string.IsNullOrWhiteSpace(sSuggestedImageFilename) ? $"CONVERTED_{DateTime.Now:H-mm-ss}.png" : Path.GetFileNameWithoutExtension(sSuggestedImageFilename) + ".png";
+                    CApp.UI.AddFauxExchange($"/{sFilename}", "image/png", outputStream.ToArray());
+                }
+            }
+            catch (Exception eX)
+            {
+                CApp.ReportException(eX, "Unable to convert image to PNG.");
+            }
         }
 
         internal void CopyAsDataUrl()
