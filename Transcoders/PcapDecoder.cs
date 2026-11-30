@@ -207,16 +207,24 @@ namespace TestExtensions
             if ((link == 228 && version != 4) || (link == 229 && version != 6)) { Warn("Invalid raw IP version"); return; }
             int tcp, ipEnd;
             byte next;
+            bool offload = false;
             string source, destination;
             if (version == 4)
             {
                 if (end - ip < 20) { Warn("Truncated IPv4 header"); return; }
                 int header = (data[ip] & 15) * 4, length = PcapReader.U16(data, ip + 2, false);
-                if (header < 20 || header > end - ip || length < header) { Warn("Invalid IPv4 length"); return; }
+                if (header < 20 || header > end - ip) { Warn("Invalid IPv4 length"); return; }
                 if ((PcapReader.U16(data, ip + 6, false) & 0x3fff) != 0) { Warn("Fragmented IPv4 traffic skipped"); return; }
+                next = data[ip + 9];
+                if (length == 0 && next == 6 && end - ip > header + 20 && (link != 1 || end - ip > 46))
+                {
+                    // Host-side TCP offload can leave IPv4 total length unset; the record bounds the available bytes.
+                    length = end - ip;
+                    offload = true;
+                }
+                if (length < header) { Warn("Invalid IPv4 length"); return; }
                 source = Address(data, ip + 12, 4);
                 destination = Address(data, ip + 16, 4);
-                next = data[ip + 9];
                 ipEnd = Math.Min(end, ip + length);
                 truncated |= ip + length > end;
                 tcp = ip + header;
@@ -249,6 +257,8 @@ namespace TestExtensions
             if (ipEnd - tcp < 20) { Warn("Truncated TCP header"); return; }
             int tcpHeader = (data[tcp + 12] >> 4) * 4;
             if (tcpHeader < 20 || tcpHeader > ipEnd - tcp) { Warn("Invalid TCP header length"); return; }
+            if (offload && tcpHeader == ipEnd - tcp) { Warn("Invalid IPv4 length"); return; }
+            if (offload) Warn("IPv4 TCP offload packet has unset total length");
             int sourcePort = PcapReader.U16(data, tcp, false), destinationPort = PcapReader.U16(data, tcp + 2, false);
             uint sequence = PcapReader.U32(data, tcp + 4, false);
             byte flags = data[tcp + 13];
