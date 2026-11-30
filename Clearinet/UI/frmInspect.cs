@@ -15,7 +15,35 @@ namespace Clearinet.UI
                 RefreshData();
                 return true;
             }
+            if (keyData == (Keys.Up | Keys.Control))
+            {
+                ReassignExchange(-1);
+                return true;
+            }
+            if (keyData == (Keys.Down | Keys.Control))
+            {
+                ReassignExchange(1);
+                return true;
+            }
             return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        private void ReassignExchange(int iDirection)
+        {
+            if (XC == null) return;
+            int ix = XC.ViewItem?.Index ?? -1;
+            if (ix < 0) return;
+
+            ix += iDirection;
+            if (!ix.InRange(0, CApp.UI.lvExchanges.TotalCount - 1))
+            {
+                // Cannot comply, out of range.
+                PlatformAPI.MessageBeep(PlatformAPI.BeepType.IconAsterisk);
+                return;
+            }
+
+            Exchange xcNew = CApp.UI.lvExchanges.Items[ix].Tag as Exchange;
+            if (null != xcNew) AssignExchange(xcNew);
         }
 
         private void RefreshData()
@@ -36,17 +64,22 @@ namespace Clearinet.UI
 
         public frmInspect(Exchange xc)
         {
-            XC = xc;
             InitializeComponent();
             rtbProperties.BackColor = CONFIG.colorDisabledEdit;
             rtbProperties.ForeColor = CONFIG.colorDisabledEditForeColor;
-            rtbProperties.Text = Summarize();
-            frmViewer.doPopulateInspectorTabs(tabsInspectRequest, tabsInspectResponse, "NewWindow");
-            this.Text = $"{Text}{XC.id} - {XC.fullUrl}";
+            AssignExchange(xc);
             if (CONFIG.isDarkMode)
             {
                 ThemeManager.ApplyDarkMode(this);
             }
+        }
+
+        private void AssignExchange(Exchange xc)
+        {
+            XC = xc;
+            rtbProperties.Text = Summarize();
+            frmViewer.doPopulateInspectorTabs(tabsInspectRequest, tabsInspectResponse, "NewWindow");
+            this.Text = $"Exchange #{XC.id} - {XC.fullUrl}";
         }
 
         private string Summarize()

@@ -136,7 +136,7 @@
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "frmInspect";
-            this.Text = "Exchange #";
+            this.Text = "Exchange Inspector";
             this.tabsInspect.ResumeLayout(false);
             this.pageProperties.ResumeLayout(false);
             this.pageRequest.ResumeLayout(false);

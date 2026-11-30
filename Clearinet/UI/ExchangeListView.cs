@@ -379,7 +379,7 @@ namespace Clearinet
             string sFindText = lvi.SubItems[ixColumn].Text ?? string.Empty;
             if (!bGrowSelection)
             {
-                this.SelectedItems.Clear();
+                SelectNone();
             }
 
             // TODO: Fiddler supported a "Toggle" mode where if you clicked a value that was already selected,
@@ -587,6 +587,12 @@ namespace Clearinet
         {
             BeginUpdate();
             foreach (ListViewItem lvi in Items) lvi.Selected = true;
+            EndUpdate();
+        }
+        internal void SelectNone()
+        {
+            BeginUpdate();
+            SelectedItems.Clear();
             EndUpdate();
         }
 

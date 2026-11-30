@@ -205,7 +205,7 @@ namespace Clearinet
         {
             CApp.PauseReporting = true;
             lvExchanges.BeginUpdate();
-            if (bClearSelectionFirst) lvExchanges.SelectedItems.Clear();
+            if (bClearSelectionFirst) lvExchanges.SelectNone();
             int iMatches = 0;
             foreach (ListViewItem lvi in lvExchanges.Items)
             {
@@ -1919,6 +1919,18 @@ namespace Clearinet
                 txtLogSearch.SelectAll();
                 return true;
             }
+
+            if (keyData == (Keys.Up | Keys.Control))
+            {
+                NavigateSelectedExchange(-1);
+                return true;
+            }
+            if (keyData == (Keys.Down | Keys.Control))
+            {
+                NavigateSelectedExchange(1);
+                return true;
+            }
+
             // This ridiculousness is needed because otherwise the toolstrip control
             // uses ESC to mean "unfocus this text box"
             if (keyData == Keys.Escape && tstxtLookup.Focused)
@@ -1927,6 +1939,24 @@ namespace Clearinet
                 return true; // indicate key was handled.
             }
             return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        private void NavigateSelectedExchange(int iDirection)
+        {
+            if (lvExchanges.SelectedCount != 1) return;
+            var current = lvExchanges.SelectedIndices[0];
+            current += iDirection;
+            if (!current.InRange(0, CApp.UI.lvExchanges.TotalCount - 1))
+            {
+                // Cannot comply, out of range.
+                PlatformAPI.MessageBeep(PlatformAPI.BeepType.IconAsterisk);
+                return;
+            }
+
+            ListViewItem lviNew = CApp.UI.lvExchanges.Items[current];
+            lvExchanges.SelectNone();
+            lviNew.Selected = lviNew.Focused = true;
+            lviNew.EnsureVisible();
         }
 
         private void miEdit_DropDownOpening(object sender, EventArgs e)
@@ -2385,7 +2415,7 @@ namespace Clearinet
                 case Keys.Escape:
                     e.SuppressKeyPress = e.Handled = true;
                     CApp.PauseReporting = true;
-                    lvExchanges.SelectedItems.Clear();
+                    lvExchanges.SelectNone();
                     CApp.PauseReporting = false;
                     break;
 
@@ -3272,7 +3302,7 @@ namespace Clearinet
         {
             CApp.PauseReporting = true;
             lvExchanges.BeginUpdate();
-            lvExchanges.SelectedItems.Clear();
+            lvExchanges.SelectNone();
             Stopwatch oSW = Stopwatch.StartNew();
             var iDupes = 0;
             var hasher = SHA256.Create();
