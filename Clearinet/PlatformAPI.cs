@@ -200,6 +200,19 @@ namespace Clearinet
             return sPath;
         }
 
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool MessageBeep(BeepType uType);
+
+        public enum BeepType : uint
+        {
+            SimpleBeep = 0xFFFFFFFF,
+            Ok = 0x00000000,          // Default Beep
+            IconHand = 0x00000010,    // Critical Stop / Error
+            IconQuestion = 0x00000020,// Question
+            IconExclamation = 0x00000030, // Warning
+            IconAsterisk = 0x00000040 // Information / Asterisk
+        }
 
         [Flags]
         private enum SoundFlags : uint
