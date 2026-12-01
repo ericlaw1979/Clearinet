@@ -16,5 +16,7 @@
         // "lists.common_browser_processes"
         // Base process name, no ".exe" 
         public const string sPopularBrowserProcessNames = "msedge,chrome,firefox,iexplore,opera,brave,vivaldi";
+
+        public const string sTunnelIdentifier = "\u21C4"; // (tunnel)";
     }
 }

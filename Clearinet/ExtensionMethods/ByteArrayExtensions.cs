@@ -50,6 +50,7 @@ namespace Clearinet
         public static double Clamp(this double value, double min, double max) =>
             value < min ? min : (value > max ? max : value);
 
+        // Is the value within the specified range (inclusive)?
         public static bool InRange(this int value, int min, int max) =>
             value >= min && value <= max;
     }

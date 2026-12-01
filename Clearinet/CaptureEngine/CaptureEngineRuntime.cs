@@ -383,6 +383,7 @@ namespace Clearinet.CaptureEngine
 
             // Should the server pipe be returned to the pool when we're done with it?
             bool returnServerPipe = false;
+
             try
             {
                 if (_socketPool.TryRent(key, processIdentity, clientPipe.Id, out serverPipe))
@@ -503,10 +504,8 @@ namespace Clearinet.CaptureEngine
             host = target.DnsSafeHost;
             port = target.Port;
             isTls = target.Scheme.OICEquals("https");
-            // xc.RequestHeaders.UriScheme = target.Scheme;
-            // xc.RequestHeaders["Host"] = target.Authority;
-            // if (string.IsNullOrEmpty(xc.RequestHeaders.RequestPath)) xc.RequestHeaders.RequestPath = "/";
-            return port > 0 && port <= IPEndPoint.MaxPort;
+
+            return port.InRange(1, IPEndPoint.MaxPort);
         }
 
         // A CONNNECT request specifies its target as the RequestPath (e.g. "CONNECT www.example.com:443 HTTP/1.1").
