@@ -86,7 +86,7 @@ namespace Clearinet
 
         protected override void WndProc(ref Message m)
         {
-            if (m.Msg == 0x007B /* WM_CONTEXTMENU */ && m.LParam != new IntPtr(-1) && View == View.Details)
+            if (m.Msg == 0x007B /* WM_CONTEXTMENU */ && m.LParam != (IntPtr)(-1))
             {
                 long coordinates = m.LParam.ToInt64();
                 Point screenPoint = new Point(unchecked((short)coordinates), unchecked((short)(coordinates >> 16)));
@@ -165,22 +165,17 @@ namespace Clearinet
         private void timer_AddPendingTick(object sender, EventArgs e)
         {
             if (CApp.isClosing) return;
-
+            MarkTimer mt = new MarkTimer($"AddPendingTick");
             bool bAtBottom = IsScrolledToBottom();
+            mt.Mark("Got ScrollPosition");
 
             // CApp.Log.Log($"**Tick** Adding {qPendingLVI.Count} pending Exchanges to the list (atBottom={bAtBottom})");
-
-            // TODO: Profiling suggested that a big problem was constantly
-            // sorting and resorting the list as items were added. It's not
-            // clear that this will be a problem in this new async update
-            // mode, but we can try detaching and reattaching the sorter
-            // if we finx perf is still bad.
-            // var sorter = ListViewItemSorter;
 
             // Get the list of pending items to update on this tick.
             ListViewItem[] arrNewItems;
             lock (qPendingLVI)
             {
+                mt.Mark("Acquired PendingItemLock");
                 timer_AddPending.Enabled = false;
                 arrNewItems = qPendingLVI.ToArray();
                 qPendingLVI.Clear();
@@ -190,11 +185,36 @@ namespace Clearinet
 
             // Now we actually add the new items....
 
-            // TODO: Should we trim here first, or add the items and trim in the Notify?
-            Items.AddRange(arrNewItems);
-            arrNewItems = null;
+            // TODO: Profiling suggested that a big problem was constantly
+            // sorting and resorting the list as items were added. So try
+            // detaching the sorter and then putting it back later.
+            var sorter = this.ListViewItemSorter;
+            try
+            {
+                BeginUpdate();
+                this.ListViewItemSorter = null;
+                mt.Mark($"Ready to AddRange({arrNewItems.Length})");
+                Items.AddRange(arrNewItems);
+                mt.Mark("Finished AddRange()");
+            }
+            finally
+            {
+                try
+                {
+                    EndUpdate();
+                }
+                finally
+                {
+                    ListViewItemSorter = sorter;
+                    mt.Mark("ReassignedSorter()");
+                }
+            }
 
-            NotifyExchangesAdded(bAtBottom);
+            // TODO: Should we trim here first, or add the items and trim in the Notify?
+
+            arrNewItems = null;
+            NotifyExchangesAdded(bAtBottom, mt);
+            Trace.WriteLine(mt.Finish());
         }
 
         /// <summary>
@@ -234,17 +254,31 @@ namespace Clearinet
             }
         }
 
-        private void NotifyExchangesAdded(bool bWasPreviouslyAtBottom)
+        private void NotifyExchangesAdded(bool bWasPreviouslyAtBottom, MarkTimer mt)
         {
+            mt.Mark("BeforeScheduleTrimIfNeeded()");
             ScheduleTrimIfNeeded();
+            mt.Mark("AfterScheduleTrimIfNeeded()");
 
             if (bWasPreviouslyAtBottom &&
                  CApp.Prefs.GetBoolPref("app.ui.exchangelist.autoscroll", true))
             {
+                // PERF: This seems to take a ton of time (over a hundred milliseconds).
+                // Among other optimizations, we should probably not do it if our app
+                // isn't in the foreground.
+                //
+                //
+                mt.Mark("AboutToScrollToBottom()");
                 Win32UI.ScrollToBottom(this);
+                // if (Items.Count > 0) EnsureVisible(Items.Count - 1);
+                mt.Mark("ScrolledToBottom()");
             }
 
+            // ISSUE: This should happen on an Async/background thread, and probably
+            // ought to happen on a coalesced/LazyGigWorker
+            mt.Mark("Before OnExchangesAdded()");
             OnExchangesAdded?.Invoke();
+            mt.Mark("After OnExchangesAdded()");
         }
 
         private ContextMenuStrip headerMenu;

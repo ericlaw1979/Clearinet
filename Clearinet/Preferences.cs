@@ -403,7 +403,7 @@ namespace Clearinet
         public string GetStringPref(string sPrefName, string sDefault = "")
         {
             string sRet = this[sPrefName];
-            Debug.WriteLineIf(null == sRet, "[ClearinetPref] Lookup for non-existent preference " + sPrefName);
+            // Debug.WriteLineIf(null == sRet, "[ClearinetPref] Lookup for non-existent preference " + sPrefName);
             return (sRet ?? sDefault);
         }
 
@@ -418,7 +418,7 @@ namespace Clearinet
             string sRet = this[sPrefName];
             if (null == sRet)
             {
-                Debug.WriteLine("[ClearinetPref] Lookup for non-existent preference " + sPrefName);
+                // Debug.WriteLine("[ClearinetPref] Lookup for non-existent preference " + sPrefName);
                 return bDefault;
             }
 
@@ -440,7 +440,8 @@ namespace Clearinet
             string sRet = this[sPrefName];
             if (null == sRet)
             {
-                Debug.WriteLine("[ClearinetPref] Lookup for non-existent preference " + sPrefName);
+                // This seems to create a lot of contention for a TraceInternal.WriteLine lock?
+                // Debug.WriteLine("[ClearinetPref] Lookup for non-existent preference " + sPrefName);
                 return iDefault;
             }
 

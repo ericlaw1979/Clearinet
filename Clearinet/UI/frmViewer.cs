@@ -1999,8 +1999,8 @@ namespace Clearinet
 
         private void lvExchanges_SelectedIndexChanged(object sender, EventArgs e)
         {
-            Trace.WriteLine($"Clearinet UI lvExchanges_SelectedIndexChanged: {lvExchanges.SelectedCount} selected.");
             if (CApp.isClosing) return;
+            if (CApp.isTracing) Trace.WriteLine($"Clearinet UI lvExchanges_SelectedIndexChanged: {lvExchanges.SelectedCount} selected.");
             lvExchanges.UpdateActiveItem(); // TODO: Wait, what? Why is this here vs. in the listview?
             actRefreshUI(true);
         }
