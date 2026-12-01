@@ -69,7 +69,7 @@ are included in the MSIX as well.
 Check the produced archive without signing, extracting, or installing it:
 
 ```powershell
-.\Test\Test-MsixPackage.ps1 -PackagePath .\Clearinet\AppPackages\Clearinet_0.1.2.0_x64_Test\Clearinet_0.1.2.0_x64.msix
+.\Test\Test-MsixPackage.ps1 -PackagePath .\Clearinet\AppPackages\Clearinet_0.1.3.0_x64_Test\Clearinet_0.1.3.0_x64.msix
 ```
 
 This checks the payload, unsigned state, identity, architecture, minimum OS,
