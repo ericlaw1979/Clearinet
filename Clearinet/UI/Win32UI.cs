@@ -232,6 +232,7 @@ namespace Clearinet
 
         internal static void ScrollToBottom(RichTextBox textBox)
         {
+            // TODO: Should this be PostMessage too?
             SendMessage(textBox.Handle, 0x0115 /* WM_VSCROLL */, (IntPtr)7 /* SB_BOTTOM */, IntPtr.Zero);
         }
 

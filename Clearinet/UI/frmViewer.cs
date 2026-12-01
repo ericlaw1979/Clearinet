@@ -1810,12 +1810,12 @@ namespace Clearinet
 
         private void miHelpDiscuss_Click(object sender, EventArgs e)
         {
-            Utilities.LaunchHyperlink("https://groups.google.com/g/clearinet"); // TODO: Use Redirector
+            Utilities.LaunchHyperlink(CONFIG.GetURL("HelpDiscuss"));
         }
 
         private void miHelpBug_Click(object sender, EventArgs e)
         {
-            Utilities.LaunchHyperlink("https://github.com/ericlaw1979/Clearinet/issues"); // TODO: Use Redirector
+            Utilities.LaunchHyperlink(CONFIG.GetURL("HelpBug"));
         }
 
         /// <summary>

@@ -226,14 +226,18 @@ namespace Clearinet
                     return "https://github.com/ericlaw1979/Clearinet/blob/main/Docs/ExtensionGallery.md";
                 case "Help":
                     return "https://github.com/ericlaw1979/Clearinet/blob/main/Docs/HELP.md";
+                case "HelpBug":
+                    return "https://github.com/ericlaw1979/Clearinet/issues";
+                case "HelpColumns":
+                    return "https://github.com/ericlaw1979/Clearinet/blob/main/Docs/CustomColumns.md";
+                case "HelpDiscuss":
+                    return "https://groups.google.com/g/clearinet";
                 case "HelpHostRemap":
                     return "https://github.com/ericlaw1979/Clearinet/blob/main/Docs/HOSTREMAP.md";
                 case "HelpPrefs":
                     return "https://github.com/ericlaw1979/Clearinet/blob/main/Docs/PREFERENCES.md";
                 case "HelpReverseProxy":
                     return "https://github.com/ericlaw1979/Clearinet/blob/main/Docs/ReverseProxy.md";
-                case "HelpColumns":
-                    return "https://github.com/ericlaw1979/Clearinet/blob/main/Docs/CustomColumns.md";
                 case "ReleaseNotes":
                     return "https://github.com/ericlaw1979/Clearinet/releases";
             }
