@@ -20,6 +20,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyVersion("0.1.2.0")]
 
 // Selected Release Version History
+// v0.1.2.0 - Nov-30-2026 - Tons of improvements.
 // v0.1.1.0 - Nov-20-2026 - Run rules on HTTPS requests/responses inside tunnels. Update progressbar on SAZ Load; Add SAZ save/load events for extensions. Support virtual hostnames and target/certificate override flags. First draft of Rules > HOSTS...
 // v0.1.0.3 - Nov-19-2026 - "Oops" - fix the check for SkipDecryptionHostnames
 // v0.1.0.2 - Nov-19-2026 - Add DnsCache. Switch to DPI scaling instead of Font scaling. Add decryption-by-processfilter controls. Context menu commands for Image inspector. Various bugfixes.
