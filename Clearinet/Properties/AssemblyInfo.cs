@@ -17,7 +17,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyDelaySign(false)]
 [assembly: InternalsVisibleTo("CaptureEngine.Tests")]
 
-[assembly: AssemblyVersion("0.1.2.0")]
+[assembly: AssemblyVersion("0.1.3.0")]
 
 // Selected Release Version History
 // v0.1.2.0 - Nov-30-2026 - Tons of improvements.
