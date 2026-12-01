@@ -63,6 +63,36 @@ namespace Clearinet.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
+        internal static System.Drawing.Bitmap exchange_icons_320x16 {
+            get {
+                object obj = ResourceManager.GetObject("exchange_icons_320x16", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap exchange_icons_480x24 {
+            get {
+                object obj = ResourceManager.GetObject("exchange_icons_480x24", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap exchange_icons_640x32 {
+            get {
+                object obj = ResourceManager.GetObject("exchange_icons_640x32", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap FindIcon {
             get {
                 object obj = ResourceManager.GetObject("FindIcon", resourceCulture);

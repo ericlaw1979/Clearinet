@@ -1400,7 +1400,7 @@ namespace Clearinet
             // miExchangeCopyUrl
             // 
             this.miExchangeCopyUrl.Name = "miExchangeCopyUrl";
-            this.miExchangeCopyUrl.ShortcutKeyDisplayString = "U";
+            this.miExchangeCopyUrl.ShortcutKeyDisplayString = "Ctrl+U";
             this.miExchangeCopyUrl.Size = new System.Drawing.Size(155, 22);
             this.miExchangeCopyUrl.Text = "Just &Url";
             this.miExchangeCopyUrl.Click += new System.EventHandler(this.miExchangeCopyUrl_Click);

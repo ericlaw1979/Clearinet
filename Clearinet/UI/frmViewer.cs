@@ -23,6 +23,23 @@ namespace Clearinet
         {
             InitializeComponent();
 
+            // DeviceDpi requires .NET Framework 4.7+ (supported on 4.8.1) and PerMonitorV2 / System DPI awareness
+            ImageList exchangeIcons = ExchangeIconStrip.CreateImageList(
+                Properties.Resources.exchange_icons_320x16,
+                Properties.Resources.exchange_icons_480x24,
+                Properties.Resources.exchange_icons_640x32,
+                this.DeviceDpi
+            );
+
+            // Ensure the ImageList's native HIMAGELIST handle is disposed with the Form
+            if (this.components == null)
+            {
+                this.components = new System.ComponentModel.Container();
+            }
+            this.components.Add(exchangeIcons);
+
+            this.lvExchanges.SmallImageList = exchangeIcons;
+
             // TODO: This is a hack. Eventually we will be smarter.
             lvExchanges.ConfigureColumn(colID.Index, ColumnSortType.Numeric);
             lvExchanges.ConfigureColumn(colResult.Index, ColumnSortType.Numeric);
@@ -1534,6 +1551,7 @@ namespace Clearinet
             };
             xc.ViewItem = lvi;
 
+            lvi.ImageIndex = ExchangeIconStrip.GetIconIndex(xc.RequestMethod, xc.responseCode, xc.MediaType, xc.state == ExchangeState.Aborted, xc.BitFlags.HasFlag(ExchangeFlags.IsWebSocketTunnel));
             // Fill the built-in columns.
             lvi.SubItems.AddRange(
                 new string[]
@@ -1542,7 +1560,7 @@ namespace Clearinet
                     xc.RequestHeaders?.HTTPMethod ?? String.Empty,
                     xc.RequestHeaders?.UriScheme ?? String.Empty,
                     xc.host,
-                    xc.RequestHeaders?.RequestPath ?? String.Empty,
+                    xc.HTTPMethodIs("CONNECT") ? DEFAULTS.sTunnelIdentifier : xc.RequestHeaders?.RequestPath ?? String.Empty,
                     xc.ResponseBody?.Length.ToString("N0") ?? "-",  // Was -1 in legacy. Is that better?
                     xc.MediaType ?? "-",
                     xc["x-processinfo"] ?? String.Empty,
@@ -1597,7 +1615,7 @@ namespace Clearinet
             SetLviSubItemText(lvi, 2, xc.RequestHeaders.HTTPMethod);
             SetLviSubItemText(lvi, 3, xc.RequestHeaders?.UriScheme);
             SetLviSubItemText(lvi, 4, xc.host);
-            SetLviSubItemText(lvi, 5, xc.RequestHeaders.RequestPath);
+            SetLviSubItemText(lvi, 5, xc.HTTPMethodIs("CONNECT") ? DEFAULTS.sTunnelIdentifier : xc.RequestHeaders.RequestPath);
             SetLviSubItemText(lvi, 6, xc.ResponseBody?.Length.ToString("N0") ?? "-");
             SetLviSubItemText(lvi, 7, xc.MediaType ?? "-");
             SetLviSubItemText(lvi, 8, xc["x-processinfo"] ?? String.Empty);

@@ -124,4 +124,13 @@
   <data name="FindIcon" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\FindIcon.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
+  <data name="exchange_icons_320x16" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\exchange_icons_320x16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="exchange_icons_480x24" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\exchange_icons_480x24.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="exchange_icons_640x32" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\exchange_icons_640x32.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
 </root>
