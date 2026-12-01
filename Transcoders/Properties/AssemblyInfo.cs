@@ -12,5 +12,6 @@ using System.Runtime.InteropServices;
 [assembly: ComVisible(false)]
 [assembly: AssemblyVersion("0.1.3.0")]
 
-// Specify that we're an extension assembly, and require a minimum version of Clearinet to load us.
+// Specify that we're an extension assembly, and require a minimum version
+// of Clearinet to load us.
 [assembly: Clearinet.RequiredVersion("0.1.3.0")]
