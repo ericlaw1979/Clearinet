@@ -17,6 +17,8 @@ The read-only **Performance** response inspector evaluates HTTP and HTTPS cachea
 
 Right-click a node in the **Data** inspector to **Copy** its displayed text, **Copy Subtree** as tab-indented lines (including collapsed descendants), or **Send to Textransformer** to open the tool with that node's displayed text. Ctrl+C also copies the current node's text.
 
+Exchanges paused in `HandTamperRequest` or `HandTamperResponse` wait asynchronously without occupying a thread. **Break at Response** commits request edits and continues to the response breakpoint; **Run to Completion** commits edits and clears the response breakpoint. Scripts and extensions can call `exchange.Resume()` to continue a paused exchange on the thread pool; calling it on an exchange that is not paused has no effect.
+
 Right-click an Exchange list column header to search that column (case-insensitive substring matching), flag all rows with repeated column values in blue/bold (case-insensitive, including repeated empty values), or hide the column. **Ensure all columns are visible...** restores every column to at least 40 pixels wide without shrinking wider columns. **Add columns...** adds columns showing a request header, response header or Exchange flag; these columns (and those added with QuickExec `cols add`) are kept across restarts, while columns added by scripts are recreated by the script each time.
 
 The NetLog importer accepts Chromium's JSON and JSONL captures, including gzip-compressed files and JSON/JSONL entries in ZIP archives. JSONL records use the same analysis as JSON captures; a capture without a final `end` record can be imported if all records are complete. Malformed JSONL records abort the import with an error.

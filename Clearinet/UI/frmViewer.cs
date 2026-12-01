@@ -3719,9 +3719,11 @@ namespace Clearinet
         {
             if (GetFirstSelectedExchange() is Exchange x)
             {
-                //x.oFlags.TryRemove("x-breakresponse", out _);  // do we want that?
-                ++x.state;
-                actUpdateInspector(true, true);
+                if (x.state == ExchangeState.HandTamperRequest) commitAnyRequestChanges(sender, new CancelEventArgs());
+                else if (x.state == ExchangeState.HandTamperResponse) commitAnyResponseChanges(sender, new CancelEventArgs());
+                x.oFlags.TryRemove("x-breakresponse", out _);
+                x.Resume();
+                pnlTamper.Visible = false;
             }
         }
 
@@ -3729,9 +3731,10 @@ namespace Clearinet
         {
             if (GetFirstSelectedExchange() is Exchange x)
             {
+                commitAnyRequestChanges(sender, new CancelEventArgs());
                 x["x-breakresponse"] = "BreakAtButton";
-                ++x.state;
-                actUpdateInspector(true, true);
+                x.Resume();
+                pnlTamper.Visible = false;
             }
         }
 

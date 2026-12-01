@@ -295,8 +295,19 @@ namespace Clearinet.CaptureEngine
                             xc.RecordClientEndpoint(client.Client.RemoteEndPoint as IPEndPoint);
                             context.Exchange = xc;
                             await RunBuiltInRulesBeforeRequest(xc, clientPipe.Stream, token).ConfigureAwait(false);
+                            if (xc.state >= ExchangeState.Done) return;
 
+                            xc.state = ExchangeState.AutoTamperRequestBefore;
+                            await xc.WaitForResumeAsync(token).ConfigureAwait(false);
                             UpdateUIForExchange(xc);
+
+                            if (xc.bHasResponse)
+                            {
+                                await WriteResponseAsync(clientPipe.Stream, xc, token).ConfigureAwait(false);
+                                xc.state = ExchangeState.Done;
+                                UpdateUIForExchange(xc);
+                                return;
+                            }
 
                             if (ExchangeTargetsReflector(xc))
                             {
@@ -357,6 +368,7 @@ namespace Clearinet.CaptureEngine
 
         private async Task<bool> ForwardUsingServerPipeAsync(Exchange xc, ClientPipe clientPipe, CancellationToken token)
         {
+            await xc.WaitForResumeAsync(token).ConfigureAwait(false);
             if (!TryComputeDestination(xc, out string host, out int port, out bool isTls))
                 throw new InvalidDataException("The request does not refer to a valid HTTP(S) destination.");
 
@@ -389,6 +401,7 @@ namespace Clearinet.CaptureEngine
                 PrepareRequestForServer(upstreamRequest, xc.RequestBody ?? Array.Empty<byte>());
                 await WriteHttpRequestAsync(serverPipe.Stream, upstreamRequest,
                     xc.RequestBody ?? Array.Empty<byte>(), token).ConfigureAwait(false);
+                xc.state = ExchangeState.ReadingResponseHeaders;
 
                 var response = await serverPipe.Reader.ReadResponseAsync(xc, upstreamRequest.HTTPMethod, token).ConfigureAwait(false);
                 if (response.responseHeaders == null) throw new IOException("The server closed without returning an HTTP response.");
@@ -402,6 +415,7 @@ namespace Clearinet.CaptureEngine
                 await RunBuiltInRulesBeforeResponse(xc, token).ConfigureAwait(false);
 
                 xc.state = ExchangeState.AutoTamperResponseBefore;
+                await xc.WaitForResumeAsync(token).ConfigureAwait(false);
                 if (null == xc.ResponseBody) xc.ResponseBody = Array.Empty<byte>();
 
                 await WriteResponseAsync(clientPipe.Stream, xc, token).ConfigureAwait(false);
@@ -1218,7 +1232,10 @@ namespace Clearinet.CaptureEngine
 
             string method = headers.HTTPMethod ?? string.Empty;
 
-            Exchange xc = new Exchange(headers, requestBodyBytes ?? Array.Empty<byte>());
+            Exchange xc = new Exchange(headers, requestBodyBytes ?? Array.Empty<byte>())
+            {
+                IsCaptureEngineOwned = true
+            };
             xc.EnsureID();
             xc.Timers.ClientConnected = DateTime.Now;
             xc.Timers.ClientBeginRequest = DateTime.Now;
@@ -1390,8 +1407,18 @@ namespace Clearinet.CaptureEngine
                         xcTunneled.RecordClientEndpoint(xc._ipepClient);
 
                         await RunBuiltInRulesBeforeRequest(xcTunneled, clientPipe.Stream, token).ConfigureAwait(false);
+                        if (xcTunneled.state >= ExchangeState.Done) break;
 
                         xcTunneled.state = ExchangeState.AutoTamperRequestBefore;
+                        await xcTunneled.WaitForResumeAsync(token).ConfigureAwait(false);
+                        if (xcTunneled.bHasResponse)
+                        {
+                            await WriteResponseAsync(clientTls, xcTunneled, token).ConfigureAwait(false);
+                            xcTunneled.state = ExchangeState.Done;
+                            UpdateUIForExchange(xcTunneled);
+                            if (!ShouldKeepAlive(xcTunneled.RequestHeaders, xcTunneled.ResponseHeaders)) break;
+                            continue;
+                        }
 
                         // TODO: If there's any conflicting information in the request headers, e.g. because the
                         // user rewrote the client's request, we will need to use a different ServerPipe than the
@@ -1402,6 +1429,7 @@ namespace Clearinet.CaptureEngine
                         PrepareRequestForServer(headersToSend, xcTunneled.RequestBody ?? Array.Empty<byte>());
                         await WriteHttpRequestAsync(upstreamPipe.Stream, headersToSend,
                             xcTunneled.RequestBody ?? Array.Empty<byte>(), token).ConfigureAwait(false);
+                        xcTunneled.state = ExchangeState.ReadingResponseHeaders;
 
                         var upstreamResponse = await upstreamPipe.Reader.ReadResponseAsync(xcTunneled, headersToSend.HTTPMethod, token).ConfigureAwait(false);
                         if (upstreamResponse.responseHeaders == null) break;
@@ -1411,6 +1439,7 @@ namespace Clearinet.CaptureEngine
                         await RunBuiltInRulesBeforeResponse(xcTunneled, token).ConfigureAwait(false);
 
                         xcTunneled.state = ExchangeState.AutoTamperResponseBefore;
+                        await xcTunneled.WaitForResumeAsync(token).ConfigureAwait(false);
                         await WriteResponseAsync(clientTls, xcTunneled, token).ConfigureAwait(false);
 
                         xcTunneled.state = ExchangeState.Done;

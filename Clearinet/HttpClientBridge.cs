@@ -71,6 +71,7 @@ public class HTTPClientBridge
                     };
 
                     XC.state = ExchangeState.ReadingResponseBody;
+                    await XC.WaitForResumeAsync(System.Threading.CancellationToken.None).ConfigureAwait(false);
 
                     using (Stream rawResponseBodyStream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
                     {
@@ -90,6 +91,10 @@ public class HTTPClientBridge
                     XC.Timers.ServerDoneResponse = DateTime.Now;
                 }
             }
+            catch (OperationCanceledException) when (XC.state == ExchangeState.Aborted)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 XC.ResponseHeaders = new HTTPResponseHeaders(500, "Send Failed", new[] { $"X-Error: {ex.Message}", "Content-Type: text/plain; charset=utf-8" });
@@ -98,7 +103,7 @@ public class HTTPClientBridge
             }
             finally
             {
-                XC.state = ExchangeState.AutoTamperResponseBefore;
+                if (XC.state != ExchangeState.Aborted) XC.state = ExchangeState.AutoTamperResponseBefore;
             }
         }
     }

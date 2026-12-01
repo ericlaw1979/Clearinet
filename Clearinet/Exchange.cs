@@ -30,6 +30,21 @@ namespace Clearinet
 
         private ExchangeState _state;
 
+        // Serializes state transitions and pause bookkeeping across transport, UI, and script threads.
+        // Monitor locks are reentrant, so callbacks can change state while a transition is being processed.
+        private readonly object _stateLock = new object();
+
+        // Non-null only at a manual breakpoint. Completing this task releases asynchronous transport
+        // waiters without dedicating a thread to the pause. Each breakpoint gets its own signal.
+        private TaskCompletionSource<bool> _pauseCompletion;
+
+        // Prevents repeated Resume calls from queuing multiple workers for the same breakpoint.
+        private bool _resumeQueued;
+
+        // The capture engine drives network I/O and marks completion after sending the response.
+        // Such exchanges must not also launch the legacy HttpClientBridge state-machine path.
+        internal bool IsCaptureEngineOwned { get; set; }
+
         // Having an "ID" is important to the user and simply communicate request order, but they cause
         // lots of problems because they are basically unstable-- loading a SAZ file or importing
         // exchanges from another tool will change the displayed ID.
@@ -477,196 +492,246 @@ namespace Clearinet
         // the check for those flags and do whatever they call for. 
         public ExchangeState state
         {
-            get => _state;
-            set
+            get { lock (_stateLock) return _state; }
+            set { lock (_stateLock) SetState(value); }
+        }
+
+        // Runs a state transition and its callbacks while _stateLock is held. Publish any new pause
+        // before notifying subscribers, since a subscriber may immediately call Resume or change state.
+        private void SetState(ExchangeState value)
+        {
+            ExchangeState statePrior = _state;
+            if (statePrior == value && (_pauseCompletion != null || value >= ExchangeState.Done)) return;
+
+            TaskCompletionSource<bool> previousPause = _pauseCompletion;
+            _state = value;
+            _resumeQueued = false;
+            // Do not run transport continuations inline inside this transition or its callbacks.
+            _pauseCompletion = value == ExchangeState.HandTamperRequest || value == ExchangeState.HandTamperResponse
+                ? new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously)
+                : null;
+            previousPause?.TrySetResult(true);
+            if (previousPause != null)
             {
-                ExchangeState statePrior = _state;
-                _state = value;
-
-                // INVESTIAGTION HACK: How did we jump to "Done" from a tamper state? This should only happen on e.g. App Exit.
-                if (_state == ExchangeState.Done &&
-                    ((statePrior == ExchangeState.HandTamperRequest) || (statePrior == ExchangeState.HandTamperResponse)))
+                CApp.UIInvokeAsync(() =>
                 {
-                    Debug.Assert(false);
-                }
+                    if (CApp.UI.GetFirstSelectedExchange() == this) CApp.UI.actUpdateInspector(true, true);
+                });
+            }
 
-                if (CApp.isTracing)
-                {
-                    Trace.WriteLine($">>> Exchange #{_id} moved from {statePrior} to {_state}");
-                }
-                OnStateChanged?.Invoke(this, new StateChangeEventArgs(statePrior, _state));
+            if (CApp.isTracing)
+            {
+                Trace.WriteLine($">>> Exchange #{_id} moved from {statePrior} to {_state}");
+            }
+            OnStateChanged?.Invoke(this, new StateChangeEventArgs(statePrior, _state));
 
-                // If the OnStateChanged event handler changed the state, then we don't want to do
-                // anything else here.
-                if (_state != value)
-                {
-                    CApp.UI?.UpdateViewItem(this);
-                    return;
-                }
+            // State-change subscribers may redirect processing or enter a breakpoint.
+            if (_state != value)
+            {
+                CApp.UIInvokeAsync(() => CApp.UI.UpdateViewItem(this));
+                return;
+            }
 
-                /* TODO: Full state machine goes in here!!! We need to rewrite this to ASYNC */
-                switch (_state)
-                {
-                    case ExchangeState.AutoTamperRequestBefore:
-                        Timers.ClientDoneRequest = DateTime.Now;
+            switch (_state)
+            {
+                case ExchangeState.AutoTamperRequestBefore:
+                    Timers.ClientDoneRequest = DateTime.Now;
 
-                        CApp.oExtensions.CallAutoTamperRequestBefore(this);
-                        CApp.UIInvokeAsync(() =>
+                    CApp.oExtensions.CallAutoTamperRequestBefore(this);
+                    CApp.UIInvokeAsync(() =>
+                    {
+                        CApp.UI.UpdateViewItem(this);
+                    });
+
+                    if (_state == value)
+                    {
+                        state = oFlags.ContainsKey("x-breakrequest")
+                            ? ExchangeState.HandTamperRequest : ExchangeState.AutoTamperRequestAfter;
+                    }
+                    break;
+
+                case ExchangeState.HandTamperRequest:
+                case ExchangeState.HandTamperResponse:
+                    CApp.UIInvokeAsync(() =>
+                    {
+                        CApp.UI.actFlashWindow();
+                        CApp.UI.UpdateViewItem(this);
+                        if (CApp.UI.GetFirstSelectedExchange() == this) CApp.UI.actUpdateInspector(true, true);
+                    });
+                    break;
+
+                case ExchangeState.AutoTamperRequestAfter:
+                    if (null != this["X-ReplyWithFile"])
+                    {
+                        doReplaceResponseWithFile();
+                    }
+
+                    if (_state == value) ++state;
+                    break;
+
+                case ExchangeState.SendingRequest:
+                    if (IsCaptureEngineOwned) break;
+                    Task.Run(async () =>
+                    {
+                        // HttpClientBridge is only available as an alternate transport for debugging/experimentation.
+                        if (this.isFlagSet(ExchangeFlags.RequestGeneratedByClearinet)
+                            || CApp.Prefs.GetBoolPref("proxy.ephemeral.use_httpclientbridge_transport"))
                         {
-                            CApp.UI.UpdateViewItem(this);
-                        });
-
-                        if (_state == ExchangeState.AutoTamperRequestBefore) ++state;
-                        break;
-
-                    case ExchangeState.HandTamperRequest:
-                        if (!oFlags.ContainsKey("x-breakrequest"))
-                        {
-                            ++state;
+                            await new HTTPClientBridge().SendAndReceiveRawAsync(this);
                         }
-                        else
-                        {
-                            CApp.UIInvokeAsync(() =>
-                            {
-                                CApp.UI.actFlashWindow(); // TODO: We should also pop a tooltip if the app is minimized to the tray.
-                                CApp.UI.UpdateViewItem(this);
-                            });
+                    });
+                    break;
 
-                            // We do not advance the state ourselves, the user will do it
-                            // when they choose to "Continue" the request. This is a blocking state.
-                        }
-                        break;
+                case ExchangeState.ReadingResponseHeaders:
+                    if (this.bHasResponse) ++state;
+                    break;
 
-                    case ExchangeState.AutoTamperRequestAfter:
-                        if (null != this["X-ReplyWithFile"])
-                        {
-                            doReplaceResponseWithFile();
-                        }
+                case ExchangeState.ReadingResponseBody:
+                    Debug.Assert(this.bHasResponse, "ReadingResponseBody state should only be entered if we have response headers.");
 
-                        if (_state == value) ++state;
-                        break;
+                    if (CApp.Prefs.GetBoolPref("proxy.auto_stream_media", true) &&
+                        Utilities.MediaTypeShouldStream(this.MediaType))
+                    {
+                        bBufferResponse = false;
+                    }
+                    CApp.oExtensions.CallPeekAtResponseHeaders(this);
+                    break;
 
-                    case ExchangeState.SendingRequest:
-                        Task.Run(async () =>
-                        {
-                            // HttpClientBridge is only available as an alternate transport for debugging/experimentation.
-                            if (this.isFlagSet(ExchangeFlags.RequestGeneratedByClearinet)
-                                || CApp.Prefs.GetBoolPref("proxy.ephemeral.use_httpclientbridge_transport"))
-                            {
-                                await new HTTPClientBridge().SendAndReceiveRawAsync(this);
-                            }
-                            /*else
-                            {
-                                ResponseHeaders = new HTTPResponseHeaders(501, "Capture Engine Transport Required",
-                                    new[] { "Content-Type: text/plain; charset=utf-8" });
-                                utilSetResponseBody("The legacy HttpClientBridge transport is disabled. Use the capture engine transport path.");
-                                BitFlags |= ExchangeFlags.ResponseGeneratedByClearinet;
-                            }*/
-                            ++state;
-                        });
-                        break;
+                case ExchangeState.AutoTamperResponseBefore:
+                    Timers.ServerDoneResponse = DateTime.Now;
 
-                    case ExchangeState.ReadingResponseHeaders:
+                    if (null != this["X-ReplyWithFile"])
+                    {
+                        doReplaceResponseWithFile();
+                        if (_state != value) break;
+                    }
+                    CApp.oExtensions.CallAutoTamperResponseBefore(this);
 
-                        // If we already have the response, keep going.
-                        if (this.bHasResponse) ++state;
+                    CApp.UIInvokeAsync(() =>
+                    {
+                        CApp.UI.UpdateViewItem(this);
+                    });
+                    if (_state == value)
+                    {
+                        state = oFlags.ContainsKey("x-breakresponse")
+                            ? ExchangeState.HandTamperResponse : ExchangeState.AutoTamperResponseAfter;
+                    }
+                    break;
 
-                        break;
+                case ExchangeState.AutoTamperResponseAfter:
+                    CApp.oExtensions.CallAutoTamperResponseAfter(this);
 
-                    case ExchangeState.ReadingResponseBody:
-                        Debug.Assert(this.bHasResponse, "ReadingResponseBody state should only be entered if we have response headers.");
+                    CApp.UIInvokeAsync(() =>
+                    {
+                        CApp.UI.UpdateViewItem(this);
+                    });
+                    if (_state == value) ++state;
+                    break;
 
-                        // Enable streaming for Media if Option is enabled.
-                        if (CApp.Prefs.GetBoolPref("proxy.auto_stream_media", true) &&
-                            Utilities.MediaTypeShouldStream(this.MediaType))
-                        {
-                            bBufferResponse = false;
-                        }
-                        CApp.oExtensions.CallPeekAtResponseHeaders(this);
-
-                        // If we already have the response, keep going.
-                        // if (this.bHasResponse) ++state;
-                        break;
-
-                    case ExchangeState.AutoTamperResponseBefore:
-                        Timers.ServerDoneResponse = DateTime.Now;
-
-                        if (null != this["X-ReplyWithFile"])
-                        {
-                            doReplaceResponseWithFile();
-                        }
-                        CApp.oExtensions.CallAutoTamperResponseBefore(this);
-
-                        CApp.UIInvokeAsync(() =>
-                        {
-                            CApp.UI.UpdateViewItem(this);
-                        });
-                        ++state;
-                        break;
-
-                    case ExchangeState.HandTamperResponse:
-                        if (!oFlags.ContainsKey("x-breakresponse"))
-                        {
-                            ++state;
-                        }
-                        else
-                        {
-                            CApp.UIInvokeAsync(() =>
-                            {
-
-                                Trace.WriteLine($"Exchange #{_id} is in HandTamperResponse state, waiting for user to continue.");
-                                CApp.UI.actFlashWindow(); // TODO: We should also pop a tooltip if the app is minimized to the tray.
-                                CApp.UI.UpdateViewItem(this);
-                            });
-                            // We do not advance the state ourselves, the user will do it
-                            // when they choose to "Continue" the response. This is a blocking state.
-                        }
-                        break;
-
-                    case ExchangeState.AutoTamperResponseAfter:
-
-                        CApp.oExtensions.CallAutoTamperResponseAfter(this);
-
-                        CApp.UIInvokeAsync(() =>
-                        {
-                            CApp.UI.UpdateViewItem(this);
-                        });
-                        ++state;
-                        break;
-
-                    case ExchangeState.SendingResponse:
+                case ExchangeState.SendingResponse:
+                    if (!IsCaptureEngineOwned)
+                    {
                         ++state;
                         Timers.ClientBeginResponse = DateTime.Now;
+                    }
+                    break;
 
-                        break;
+                case ExchangeState.Done:
+                case ExchangeState.Aborted:
+                    Timers.ClientDoneResponse = DateTime.Now;
 
-                    case ExchangeState.Done:
-                    case ExchangeState.Aborted:
-                        Timers.ClientDoneResponse = DateTime.Now;
+                    OnStateChanged = null;
+                    CApp.UIInvokeAsync(() =>
+                    {
+                        CApp.UI?.UpdateViewItem(this);
+                    });
 
-                        OnStateChanged = null;
-                        CApp.UIInvokeAsync(() =>
+                    CApp.NotifyAfterExchangeComplete(this);
+
+                    if (!this.isAnyFlagSet(ExchangeFlags.LoadedFromSAZ | ExchangeFlags.ImportedFromOtherTool))
+                    {
+                        if (oFlags.ContainsKey("log-drop-request-body"))
                         {
-                            CApp.UI?.UpdateViewItem(this);
-                        });
-
-                        CApp.NotifyAfterExchangeComplete(this);
-
-                        if (!this.isAnyFlagSet(ExchangeFlags.LoadedFromSAZ | ExchangeFlags.ImportedFromOtherTool))
-                        {
-                            if (oFlags.ContainsKey("log-drop-request-body"))
-                            {
-                                this.BitFlags |= ExchangeFlags.RequestBodyDropped;
-                                this.RequestBody = Array.Empty<byte>();
-                            }
-                            if (oFlags.ContainsKey("log-drop-response-body"))
-                            {
-                                this.BitFlags |= ExchangeFlags.ResponseBodyDropped;
-                                this.ResponseBody = Array.Empty<byte>();
-                            }
+                            this.BitFlags |= ExchangeFlags.RequestBodyDropped;
+                            this.RequestBody = Array.Empty<byte>();
                         }
-                        break;
+                        if (oFlags.ContainsKey("log-drop-response-body"))
+                        {
+                            this.BitFlags |= ExchangeFlags.ResponseBodyDropped;
+                            this.ResponseBody = Array.Empty<byte>();
+                        }
+                    }
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Queues continuation past the current manual request or response breakpoint on the thread pool.
+        /// Returns without waiting for processing; does nothing if not paused or resumption is already queued.
+        /// </summary>
+        /// <remarks>
+        /// Commit inspector edits and set or clear any response-breakpoint flag before calling this method.
+        /// State callbacks run on the worker, and asynchronous transport waiters continue once the pause ends.
+        /// </remarks>
+        public void Resume()
+        {
+            lock (_stateLock)
+            {
+                if (_pauseCompletion == null || _resumeQueued) return;
+                _resumeQueued = true;
+                TaskCompletionSource<bool> pause = _pauseCompletion;
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    try
+                    {
+                        lock (_stateLock)
+                        {
+                            // A queued worker must not resume a newer breakpoint or an aborted exchange.
+                            if (_pauseCompletion == pause) state = _state + 1;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Abort();
+                        CApp.ReportException(ex, "Resuming exchange failed");
+                    }
+                });
+            }
+        }
+
+        /// <summary>
+        /// Used by transports before continuing I/O to await the end of any manual breakpoint without
+        /// blocking a thread. Returns immediately when not paused; aborts and throws if canceled or aborted.
+        /// </summary>
+        /// <param name="token">Cancels the wait and aborts the exchange, such as when capture stops.</param>
+        internal async Task WaitForResumeAsync(CancellationToken token)
+        {
+            // Race cancellation against the pause without canceling the shared signal used by other waiters.
+            var cancellation = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            try
+            {
+                using (token.Register(() => cancellation.TrySetCanceled()))
+                {
+                    while (true)
+                    {
+                        Task pause;
+                        lock (_stateLock)
+                        {
+                            token.ThrowIfCancellationRequested();
+                            if (_state == ExchangeState.Aborted) throw new OperationCanceledException("The exchange was aborted.");
+                            pause = _pauseCompletion?.Task;
+                        }
+                        if (pause == null) return;
+                        Task completed = await Task.WhenAny(pause, cancellation.Task).ConfigureAwait(false);
+                        await completed.ConfigureAwait(false);
+                        // Resumption callbacks may enter another breakpoint; recheck before releasing the transport.
+                    }
                 }
+            }
+            catch (OperationCanceledException)
+            {
+                Abort();
+                throw;
             }
         }
 
@@ -688,9 +753,9 @@ namespace Clearinet
 
                 this["x-repliedwithfile"] = sFilename;
 
-                state = ExchangeState.AutoTamperResponseBefore;
                 BitFlags |= ExchangeFlags.ResponseGeneratedByClearinet;
                 oFlags.TryRemove("x-replywithfile", out _);
+                state = ExchangeState.AutoTamperResponseBefore;
             }
             catch (Exception ex)
             {

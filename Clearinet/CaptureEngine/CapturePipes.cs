@@ -228,6 +228,7 @@ namespace Clearinet.CaptureEngine
                 };
 
                 xc.state = ExchangeState.ReadingResponseBody;
+                await xc.WaitForResumeAsync(token).ConfigureAwait(false);
 
                 if (xc.ResponseHeaders.Exists("Transfer-Encoding")
                     && xc.ResponseHeaders.Exists("Content-Length"))
