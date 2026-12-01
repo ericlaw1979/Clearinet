@@ -383,14 +383,14 @@ namespace Clearinet.CaptureEngine
                         CaptureEnginePrefs.GetServerPipeBindingPolicy()).ConfigureAwait(false);
                 }
 
-                xc.Timers.ServerConnected = DateTime.Now;
+                xc.Timers.ServerConnected = DateTime.Now;       // ISSUE: Do we want the ServerConnected from the Pipe?
                 HTTPRequestHeaders upstreamRequest = xc.RequestHeaders.Clone();
 
                 PrepareRequestForServer(upstreamRequest, xc.RequestBody ?? Array.Empty<byte>());
                 await WriteHttpRequestAsync(serverPipe.Stream, upstreamRequest,
                     xc.RequestBody ?? Array.Empty<byte>(), token).ConfigureAwait(false);
 
-                var response = await serverPipe.Reader.ReadResponseAsync(upstreamRequest.HTTPMethod, token).ConfigureAwait(false);
+                var response = await serverPipe.Reader.ReadResponseAsync(xc, upstreamRequest.HTTPMethod, token).ConfigureAwait(false);
                 if (response.responseHeaders == null) throw new IOException("The server closed without returning an HTTP response.");
 
                 xc.ResponseHeaders = response.responseHeaders;
@@ -402,12 +402,9 @@ namespace Clearinet.CaptureEngine
                 await RunBuiltInRulesBeforeResponse(xc, token).ConfigureAwait(false);
 
                 xc.state = ExchangeState.AutoTamperResponseBefore;
-                byte[] clientBody = xc.ResponseBody ?? Array.Empty<byte>();
+                if (null == xc.ResponseBody) xc.ResponseBody = Array.Empty<byte>();
 
-                xc.Timers.ClientBeginResponse = DateTime.Now;
-                await WriteHttpResponseAsync(clientPipe.Stream, xc.ResponseHeaders,
-                    clientBody, token).ConfigureAwait(false);
-                xc.Timers.ClientDoneResponse = DateTime.Now;
+                await WriteResponseAsync(clientPipe.Stream, xc, token).ConfigureAwait(false);
                 xc.state = ExchangeState.Done;
                 UpdateUIForExchange(xc);
 
@@ -651,7 +648,7 @@ namespace Clearinet.CaptureEngine
                         $"Proxy-Authenticate: Basic realm=\"ClearinetProxy (user=1, pass=1)\"", // TODO: If the proxy creds are still 1:1, then tell the user that in our prompt.
                         $"Content-Length: {xc.ResponseBody.Length}"
                     });
-                    await WriteExchangeResponseToClientAsync(xc, stream, token).ConfigureAwait(false);
+                    await WriteResponseAsync(stream, xc, token).ConfigureAwait(false);
                     xc.state = ExchangeState.Done;
                     return;
                 }
@@ -690,6 +687,7 @@ namespace Clearinet.CaptureEngine
                         CApp.Log.Log($"! Invalid host remapping rule on line {lineNumber}: expected a target and hostname.");
                         continue;
                     }
+
 
                     bool bIsMatch = false;
                     var sRuleHost = tokens[1];
@@ -923,7 +921,7 @@ namespace Clearinet.CaptureEngine
                     oSW.Stop();
                     xc.Timers.HTTPSHandshakeTime = (int)oSW.ElapsedMilliseconds;
                 }
-                return new ServerPipe(socket, serverStream, bindingPolicy, processIdentity, clientPipeId);
+                return new ServerPipe(socket, serverStream, bindingPolicy, processIdentity, clientPipeId, xc.id);
             }
             catch
             {
@@ -973,7 +971,7 @@ namespace Clearinet.CaptureEngine
             {
                 if (clientStream != null && clientStream.CanWrite)
                 {
-                    await WriteHttpResponseAsync(clientStream, xc.ResponseHeaders, xc.ResponseBody, token).ConfigureAwait(false);
+                    await WriteResponseAsync(clientStream, xc, token).ConfigureAwait(false);
                 }
             }
             catch
@@ -1276,6 +1274,10 @@ namespace Clearinet.CaptureEngine
             return true;
         }
 
+        /// <summary>
+        /// This function establishes a requested TCP/IP connection to the target server (if needed), then
+        /// secures the client connection with the specified certificate.
+        /// </summary>
         private async Task HandleMitmConnectTunnelAsync(Exchange xc, TcpClient client, Stream clientStream,
             ClientPipe clientPipe, CancellationToken token)
         {
@@ -1283,7 +1285,7 @@ namespace Clearinet.CaptureEngine
             if (client == null) throw new ArgumentNullException(nameof(client));
             if (clientStream == null) throw new ArgumentNullException(nameof(clientStream));
 
-            // Validate that we got a valid CONNECT request.
+            #region ValidateConnectTarget
             if (!TryComputeCONNECTDestination(xc, out string host, out int port))
             {
                 xc.ResponseHeaders = new HTTPResponseHeaders(400, "Invalid CONNECT Target", new[]
@@ -1293,26 +1295,20 @@ namespace Clearinet.CaptureEngine
                 });
                 xc.utilSetResponseBody("CONNECT target must be in host:port form.");
                 xc.BitFlags |= ExchangeFlags.ResponseGeneratedByClearinet;
-                await WriteExchangeResponseToClientAsync(xc, clientStream, token).ConfigureAwait(false);
+                await WriteResponseAsync(clientStream, xc, token).ConfigureAwait(false);
                 xc.state = ExchangeState.Done;
                 UpdateUIForExchange(xc);
                 return;
             }
-
-            #region GetCertificateForServerHello
-            var sHostForCertificate = host;
-            if (xc["x-OverrideCertCN"] is string overrideCN && overrideCN.HasText())
-            {
-                sHostForCertificate = overrideCN;
-            }
-            // TODO: support CApp.Prefs.GetBoolPref("network.https.SetCNFromSNI") to pull from xc["https-Client-SNIHostname"]
-
-            X509Certificate2 certServer = _certificateProvider.GetCertificateForHost(sHostForCertificate);
-            #endregion GetCertificateForServerHello
+            #endregion ValidateConnectTarget
 
             Guid clientPipeId = clientPipe.Id;
             string processIdentity = clientPipe.ProcessIdentity;
-            var upstreamKey = new ServerConnectionKey(host, port, true);   // Issue: We need to also account for an upstream gateway proxy.
+
+            // TODO: Issue: We need to also account for an upstream gateway proxy. Do we want to
+            // use the Exchange's potentially-overridden certificate hostname as a part of the lookup key too?
+            // 
+            var upstreamKey = new ServerConnectionKey(host, port, true);
             ServerPipe upstreamPipe = null;
             bool returnUpstreamPipe = false;
             bool keepAliveAllowed = true;
@@ -1321,11 +1317,14 @@ namespace Clearinet.CaptureEngine
                 if (_socketPool.TryRent(upstreamKey, processIdentity, clientPipeId, out upstreamPipe))
                 {
                     xc.BitFlags |= ExchangeFlags.ServerPipeReused;
+                    upstreamPipe.HandledExchangeIds.Add(xc.id);
+                    Trace.WriteLine($"!!!!! CONNECT #{xc.id} is reusing the CONNECT'ed Pipe requested in #{string.Join(";#", upstreamPipe.HandledExchangeIds)} using thread #{Environment.CurrentManagedThreadId}.");
                 }
                 else
                 {
                     upstreamPipe = await ConnectServerPipeAsync(xc, host, port, true, processIdentity, clientPipeId,
                         CaptureEnginePrefs.GetServerPipeBindingPolicy()).ConfigureAwait(false);
+                    Trace.WriteLine($"!!!!! CONNECT #{xc.id} is establishing a new CONNECT'ed Pipe using thread #{Environment.CurrentManagedThreadId}.");
                 }
 
                 xc.Timers.ServerConnected = DateTime.Now;
@@ -1333,7 +1332,20 @@ namespace Clearinet.CaptureEngine
                 {
                     "Connection: keep-alive"
                 });
+
+                if (xc.Timers.ClientBeginResponse != DateTime.MinValue)
+                {
+                    Trace.WriteLine("********************* Setting ClientBeginResponse after it was already set???");
+                }
                 xc.Timers.ClientBeginResponse = DateTime.Now;
+
+                // TODO: Remove this debug logging. It looked like it was taking a long time to  
+                var dblDelay = (xc.Timers.ClientBeginResponse - xc.Timers.ServerConnected).TotalMilliseconds;
+                if (dblDelay > 20)
+                {
+                    Trace.WriteLine($"********* #{xc.id} delay before sending CONNECT response to client: {dblDelay} ms ********");
+                }
+
                 byte[] established = xc.ResponseHeaders.ToByteArray();
                 await clientStream.WriteAsync(established, 0, established.Length, token).ConfigureAwait(false);
                 await clientStream.FlushAsync(token).ConfigureAwait(false);
@@ -1343,6 +1355,20 @@ namespace Clearinet.CaptureEngine
 
                 // At this point, we have sent the HTTP/200 Connected to the client, and we are ready
                 // to start TLS handshaking with the client using our generated interception certificate.
+
+                #region GetCertificateForServerHello
+                var sHostForCertificate = host;
+                if (xc["x-OverrideCertCN"] is string overrideCN && overrideCN.HasText())
+                {
+                    sHostForCertificate = overrideCN;
+                }
+                else
+                {
+                    // TODO: support CApp.Prefs.GetBoolPref("network.https.SetCNFromSNI") to pull from xc["https-Client-SNIHostname"]
+                }
+
+                X509Certificate2 certServer = _certificateProvider.GetCertificateForHost(sHostForCertificate);
+                #endregion GetCertificateForServerHello
 
                 var clientTls = new SslStream(clientStream, false);
                 clientTls.AuthenticateAsServer(certServer, false, CONFIG.oAcceptedClientProtocols, false);
@@ -1354,8 +1380,6 @@ namespace Clearinet.CaptureEngine
                         var tunneledRequest = await clientReader.ReadRequestAsync(token).ConfigureAwait(false);
                         if (tunneledRequest.requestHeaders == null) break;
 
-                        // TODO: If there's any conflicting information in the request headers,
-                        // we should consider how to respond to that here. 
                         tunneledRequest.requestHeaders.UriScheme = "https";
 
                         var innerContext = new CaptureConnectionContext(client.Client) { LocalProcessDescriptor = processIdentity };
@@ -1369,28 +1393,31 @@ namespace Clearinet.CaptureEngine
 
                         xcTunneled.state = ExchangeState.AutoTamperRequestBefore;
 
+                        // TODO: If there's any conflicting information in the request headers, e.g. because the
+                        // user rewrote the client's request, we will need to use a different ServerPipe than the
+                        // pipe established by the CONNECT.
+
                         HTTPRequestHeaders headersToSend = xcTunneled.RequestHeaders.Clone();
 
                         PrepareRequestForServer(headersToSend, xcTunneled.RequestBody ?? Array.Empty<byte>());
                         await WriteHttpRequestAsync(upstreamPipe.Stream, headersToSend,
                             xcTunneled.RequestBody ?? Array.Empty<byte>(), token).ConfigureAwait(false);
 
-                        var upstreamResponse = await upstreamPipe.Reader.ReadResponseAsync(headersToSend.HTTPMethod, token).ConfigureAwait(false);
+                        var upstreamResponse = await upstreamPipe.Reader.ReadResponseAsync(xcTunneled, headersToSend.HTTPMethod, token).ConfigureAwait(false);
                         if (upstreamResponse.responseHeaders == null) break;
 
-                        xcTunneled.ResponseHeaders = upstreamResponse.responseHeaders;
                         xcTunneled.ResponseBody = upstreamResponse.responseBody;
 
                         await RunBuiltInRulesBeforeResponse(xcTunneled, token).ConfigureAwait(false);
 
                         xcTunneled.state = ExchangeState.AutoTamperResponseBefore;
-                        await WriteHttpResponseAsync(clientTls, xcTunneled.ResponseHeaders, xcTunneled.ResponseBody ?? Array.Empty<byte>(), token).ConfigureAwait(false);
+                        await WriteResponseAsync(clientTls, xcTunneled, token).ConfigureAwait(false);
 
-                        xcTunneled.Timers.ClientDoneResponse = DateTime.Now;
                         xcTunneled.state = ExchangeState.Done;
                         UpdateUIForExchange(xcTunneled);
 
-                        // Check for a WebSocket upgrade. If we see one, we need to relay the connection until the client or server closes it.
+                        // Check for a WebSocket upgrade. If we see one, we need to relay the connection until
+                        // the client or server closes it.
                         if (xcTunneled.ResponseHeaders.StatusCode == 101)
                         {
                             keepAliveAllowed = false;
@@ -1464,7 +1491,7 @@ namespace Clearinet.CaptureEngine
                 });
                 xc.utilSetResponseBody("CONNECT target must be in host:port form.");
                 xc.BitFlags |= ExchangeFlags.ResponseGeneratedByClearinet;
-                await WriteExchangeResponseToClientAsync(xc, clientStream, token).ConfigureAwait(false);
+                await WriteResponseAsync(clientStream, xc, token).ConfigureAwait(false);
                 xc.state = ExchangeState.Done;
                 UpdateUIForExchange(xc);
                 return;
@@ -1584,7 +1611,10 @@ namespace Clearinet.CaptureEngine
             UpdateUIForExchange(xc);
         }
 
-        private static async Task WriteExchangeResponseToClientAsync(Exchange exchange, Stream clientStream, CancellationToken token)
+        // WTF?
+
+
+        /*private static async Task WriteExchangeResponseToClientAsync(Exchange exchange, Stream clientStream, CancellationToken token)
         {
             exchange.Timers.ClientBeginResponse = DateTime.Now;
 
@@ -1602,7 +1632,7 @@ namespace Clearinet.CaptureEngine
 
             await clientStream.FlushAsync(token).ConfigureAwait(false);
             exchange.Timers.ClientDoneResponse = DateTime.Now;
-        }
+        }*/
 
         private static async Task WriteHttpRequestAsync(Stream stream, HTTPRequestHeaders headers, byte[] body, CancellationToken token)
         {
@@ -1619,21 +1649,26 @@ namespace Clearinet.CaptureEngine
             await stream.FlushAsync(token).ConfigureAwait(false);
         }
 
-        private static async Task WriteHttpResponseAsync(Stream stream, HTTPResponseHeaders headers, byte[] body, CancellationToken token)
+        private static async Task WriteResponseAsync(Stream stream, Exchange xc, CancellationToken token)
         {
-            //if (body != null && body.Length > 0 && !headers.Exists("Content-Length") && !headers.Exists("Transfer-Encoding"))
-            //    headers["Content-Length"] = body.Length.ToString(CultureInfo.InvariantCulture);
+            Debug.Assert(null != xc.ResponseHeaders, "WriteResponseAsync with null headers");
 
-            byte[] headerBytes = headers.ToByteArray();
+            if (null == xc.ResponseBody) xc.ResponseBody = Array.Empty<byte>();
+
+            byte[] headerBytes = xc.ResponseHeaders.ToByteArray();
+
+            xc.Timers.ClientBeginResponse = DateTime.Now;
+
             await stream.WriteAsync(headerBytes, 0, headerBytes.Length, token).ConfigureAwait(false);
-            // TODO: Set the correct timer.
-
-            if (body != null && body.Length > 0)
+            // TODO: Should there be a timer for when the response headers are done?
+            if (xc.ResponseBody.HasData())
             {
                 // TODO: Set the correct timer.
-                await stream.WriteAsync(body, 0, body.Length, token).ConfigureAwait(false);
+                await stream.WriteAsync(xc.ResponseBody, 0, xc.ResponseBody.Length, token).ConfigureAwait(false);
             }
             await stream.FlushAsync(token).ConfigureAwait(false);
+            xc.Timers.ClientDoneResponse = DateTime.Now;
+
         }
 
         private static async Task<(HTTPResponseHeaders responseHeaders, byte[] responseBody)> ReadHttpResponseAsync(Stream stream, CancellationToken token)
@@ -1922,7 +1957,7 @@ namespace Clearinet.CaptureEngine
                     $"Content-Length: {certBytes.Length}"
                 });
                 xc.ResponseBody = certBytes;
-                await WriteExchangeResponseToClientAsync(xc, stream, token).ConfigureAwait(false);
+                await WriteResponseAsync(stream, xc, token).ConfigureAwait(false);
                 xc.state = ExchangeState.Done;
                 return;
             }
@@ -1986,17 +2021,8 @@ namespace Clearinet.CaptureEngine
                 $"Content-Length: {xc.ResponseBody.Length}"
             });
 
-            xc.Timers.ClientBeginResponse = DateTime.Now;
+            await WriteResponseAsync(stream, xc, token).ConfigureAwait(false);
 
-            // Write headers.
-            byte[] bytes = xc.ResponseHeaders.ToByteArray();
-            await stream.WriteAsync(bytes, 0, bytes.Length, token).ConfigureAwait(false);
-
-            // Write body.
-            await stream.WriteAsync(xc.ResponseBody, 0, xc.ResponseBody.Length, token).ConfigureAwait(false);
-
-            await stream.FlushAsync(token).ConfigureAwait(false);
-            xc.Timers.ClientDoneResponse = DateTime.Now;
             xc.state = ExchangeState.Done;
         }
 

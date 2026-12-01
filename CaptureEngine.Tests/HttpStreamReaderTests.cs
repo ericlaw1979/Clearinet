@@ -1,5 +1,7 @@
+using Clearinet;
 using Clearinet.CaptureEngine;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -35,8 +37,9 @@ namespace CaptureEngine.Tests
                 "HTTP/1.1 204 No Content\r\n\r\n";
             var reader = new HttpStreamReader(new MemoryStream(Encoding.ASCII.GetBytes(responses)));
 
-            var first = await reader.ReadResponseAsync("GET", CancellationToken.None);
-            var second = await reader.ReadResponseAsync("GET", CancellationToken.None);
+            Exchange xc = new Exchange(new HTTPRequestHeaders(), Array.Empty<byte>());
+            var first = await reader.ReadResponseAsync(xc, "GET", CancellationToken.None);
+            var second = await reader.ReadResponseAsync(xc, "GET", CancellationToken.None);
 
             Assert.AreEqual(200, first.responseHeaders.StatusCode);
             Assert.AreEqual("OK", Encoding.ASCII.GetString(first.responseBody));
@@ -57,8 +60,9 @@ namespace CaptureEngine.Tests
                 stream.Write(frame, 0, frame.Length);
                 stream.Position = 0;
                 var reader = new HttpStreamReader(stream);
+                Exchange xc = new Exchange(new HTTPRequestHeaders(), Array.Empty<byte>());
 
-                var response = await reader.ReadResponseAsync("GET", CancellationToken.None);
+                var response = await reader.ReadResponseAsync(xc, "GET", CancellationToken.None);
                 Assert.AreEqual(101, response.responseHeaders.StatusCode);
                 Assert.AreEqual(0, response.responseBody.Length);
                 Assert.IsFalse(response.pipeIsReusable);

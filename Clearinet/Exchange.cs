@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -30,9 +29,6 @@ namespace Clearinet
         private static Int64 __cTotalExchanges;
 
         private ExchangeState _state;
-
-        // TODO: Remove this!
-        private bool _isCaptureFacade;  // Is this Exchange a "facade" for a FiddlerCore session running in a proxy extension?
 
         // Having an "ID" is important to the user and simply communicate request order, but they cause
         // lots of problems because they are basically unstable-- loading a SAZ file or importing
@@ -181,7 +177,7 @@ namespace Clearinet
             try
             {
                 // TODO: *Technically* we might not've removed everything, and in such a case we should return false;
-                RequestBody = DecodeBodyFromHeaders(RequestHeaders, RequestBody);
+                RequestBody = HTTPParser.DecodeBodyFromHeaders(RequestHeaders, RequestBody);
                 RequestHeaders.Remove("Content-Encoding", "Transfer-Encoding");
             }
             catch (Exception ex)
@@ -201,7 +197,7 @@ namespace Clearinet
             if (!ResponseHeaders.ExistsAny("Content-Encoding", "Transfer-Encoding")) return true;
             try
             {
-                ResponseBody = DecodeBodyFromHeaders(ResponseHeaders, ResponseBody);
+                ResponseBody = HTTPParser.DecodeBodyFromHeaders(ResponseHeaders, ResponseBody);
                 ResponseHeaders.Remove("Content-Encoding", "Transfer-Encoding");
             }
             catch (Exception ex)
@@ -420,35 +416,37 @@ namespace Clearinet
             }
         }
 
-        private static string SanitizeSuggestedFilename(string sFilename)
+        // Ensure a candidate filename is of reasonable length (<96 characters) and does not 
+        // contain anything forbidden for a Windows filesystem path.
+        private static string SanitizeSuggestedFilename(string sCandidate)
         {
             char[] invalid = Path.GetInvalidFileNameChars();
-            StringBuilder sb = new StringBuilder(sFilename.Length);
-            foreach (char c in sFilename)
+            StringBuilder sb = new StringBuilder(sCandidate.Length);
+            foreach (char c in sCandidate)
             {
                 sb.Append(Array.IndexOf(invalid, c) >= 0 ? '_' : c);
             }
-            sFilename = sb.ToString();
+            sCandidate = sb.ToString();
 
-            string sBaseName = sFilename.TrimAfter('.').TrimEnd(' ');
+            string sBaseName = sCandidate.TrimAfter('.').TrimEnd(' ');
             bool bNumberedDevice = sBaseName.Length == 4 &&
                 (sBaseName.OICStartsWith("COM") || sBaseName.OICStartsWith("LPT")) &&
                 "123456789\u00b9\u00b2\u00b3".IndexOf(sBaseName[3]) >= 0;
             if (bNumberedDevice || sBaseName.OICEqualsAny("CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"))
             {
-                sFilename = "_" + sFilename;
+                sCandidate = "_" + sCandidate;
             }
 
-            if (sFilename.Length > 96)
+            if (sCandidate.Length > 96)
             {
-                int iDot = sFilename.LastIndexOf('.');
-                string sExtension = iDot > 0 && sFilename.Length - iDot < 96 ? sFilename.Substring(iDot) : string.Empty;
+                int iDot = sCandidate.LastIndexOf('.');
+                string sExtension = iDot > 0 && sCandidate.Length - iDot < 96 ? sCandidate.Substring(iDot) : string.Empty;
                 int cchStem = 96 - sExtension.Length;
-                if (char.IsHighSurrogate(sFilename[cchStem - 1])) --cchStem;
-                sFilename = sFilename.Substring(0, cchStem) + sExtension;
+                if (char.IsHighSurrogate(sCandidate[cchStem - 1])) --cchStem;
+                sCandidate = sCandidate.Substring(0, cchStem) + sExtension;
             }
 
-            sb = new StringBuilder(sFilename);
+            sb = new StringBuilder(sCandidate);
             for (int i = sb.Length - 1; i >= 0 && (sb[i] == '.' || sb[i] == ' '); --i)
             {
                 sb[i] = '_';
@@ -467,6 +465,16 @@ namespace Clearinet
 
         // This looks like a simple property but it's actually a state machine. Setting the state will trigger
         // the appropriate callbacks and advance the state machine.
+        //
+        // Advancing to the next state occurs based on a variety of conditions:
+        //  - A network event (e.g. a client read completes)
+        //  - Clearinet has completed a set of processing (e.g. call event handlers and the script engine)
+        //  - A user action (e.g. user clicks the "Continue" button in the breakpoint UI)
+        //
+        // Most of the work here should happen on a background thread from the threadpool. Any IO operations
+        // MUST happen on background threads and not block the UI thread. In most cases, there should be
+        // no direct IO, just setting of Flags or Properties or whatever, and the async handler functions will
+        // the check for those flags and do whatever they call for. 
         public ExchangeState state
         {
             get => _state;
@@ -475,12 +483,22 @@ namespace Clearinet
                 ExchangeState statePrior = _state;
                 _state = value;
 
+                // INVESTIAGTION HACK: How did we jump to "Done" from a tamper state? This should only happen on e.g. App Exit.
+                if (_state == ExchangeState.Done &&
+                    ((statePrior == ExchangeState.HandTamperRequest) || (statePrior == ExchangeState.HandTamperResponse)))
+                {
+                    Debug.Assert(false);
+                }
+
                 if (CApp.isTracing)
                 {
-                    Trace.WriteLine($"Exchange #{_id} state changed from {statePrior} to {_state}");
+                    Trace.WriteLine($">>> Exchange #{_id} moved from {statePrior} to {_state}");
                 }
                 OnStateChanged?.Invoke(this, new StateChangeEventArgs(statePrior, _state));
-                if (_isCaptureFacade && _state != value)
+
+                // If the OnStateChanged event handler changed the state, then we don't want to do
+                // anything else here.
+                if (_state != value)
                 {
                     CApp.UI?.UpdateViewItem(this);
                     return;
@@ -498,11 +516,11 @@ namespace Clearinet
                             CApp.UI.UpdateViewItem(this);
                         });
 
-                        if (!_isCaptureFacade && _state == ExchangeState.AutoTamperRequestBefore) ++state;
+                        if (_state == ExchangeState.AutoTamperRequestBefore) ++state;
                         break;
 
                     case ExchangeState.HandTamperRequest:
-                        if (!_isCaptureFacade && !oFlags.ContainsKey("x-breakrequest"))
+                        if (!oFlags.ContainsKey("x-breakrequest"))
                         {
                             ++state;
                         }
@@ -525,29 +543,27 @@ namespace Clearinet
                             doReplaceResponseWithFile();
                         }
 
-                        if (!_isCaptureFacade || _state == value) ++state;
+                        if (_state == value) ++state;
                         break;
 
                     case ExchangeState.SendingRequest:
-                        if (!_isCaptureFacade)
+                        Task.Run(async () =>
                         {
-                            Task.Run(async () =>
+                            // HttpClientBridge is only available as an alternate transport for debugging/experimentation.
+                            if (this.isFlagSet(ExchangeFlags.RequestGeneratedByClearinet)
+                                || CApp.Prefs.GetBoolPref("proxy.ephemeral.use_httpclientbridge_transport"))
                             {
-                                // HttpClientBridge is only available as an alternate transport for debugging/experimentation.
-                                if (this.isFlagSet(ExchangeFlags.RequestGeneratedByClearinet) || CApp.Prefs.GetBoolPref("proxy.ephemeral.use_httpclientbridge_transport"))
-                                {
-                                    await new HTTPClientBridge().SendAndReceiveRawAsync(this);
-                                }
-                                /*else
-                                {
-                                    ResponseHeaders = new HTTPResponseHeaders(501, "Capture Engine Transport Required",
-                                        new[] { "Content-Type: text/plain; charset=utf-8" });
-                                    utilSetResponseBody("The legacy HttpClientBridge transport is disabled. Use the capture engine transport path.");
-                                    BitFlags |= ExchangeFlags.ResponseGeneratedByClearinet;
-                                }*/
-                                ++state;
-                            });
-                        }
+                                await new HTTPClientBridge().SendAndReceiveRawAsync(this);
+                            }
+                            /*else
+                            {
+                                ResponseHeaders = new HTTPResponseHeaders(501, "Capture Engine Transport Required",
+                                    new[] { "Content-Type: text/plain; charset=utf-8" });
+                                utilSetResponseBody("The legacy HttpClientBridge transport is disabled. Use the capture engine transport path.");
+                                BitFlags |= ExchangeFlags.ResponseGeneratedByClearinet;
+                            }*/
+                            ++state;
+                        });
                         break;
 
                     case ExchangeState.ReadingResponseHeaders:
@@ -569,7 +585,7 @@ namespace Clearinet
                         CApp.oExtensions.CallPeekAtResponseHeaders(this);
 
                         // If we already have the response, keep going.
-                        if (this.bHasResponse) ++state;
+                        // if (this.bHasResponse) ++state;
                         break;
 
                     case ExchangeState.AutoTamperResponseBefore:
@@ -585,11 +601,11 @@ namespace Clearinet
                         {
                             CApp.UI.UpdateViewItem(this);
                         });
-                        if (!_isCaptureFacade) ++state;
+                        ++state;
                         break;
 
                     case ExchangeState.HandTamperResponse:
-                        if (!_isCaptureFacade && !oFlags.ContainsKey("x-breakresponse"))
+                        if (!oFlags.ContainsKey("x-breakresponse"))
                         {
                             ++state;
                         }
@@ -597,6 +613,8 @@ namespace Clearinet
                         {
                             CApp.UIInvokeAsync(() =>
                             {
+
+                                Trace.WriteLine($"Exchange #{_id} is in HandTamperResponse state, waiting for user to continue.");
                                 CApp.UI.actFlashWindow(); // TODO: We should also pop a tooltip if the app is minimized to the tray.
                                 CApp.UI.UpdateViewItem(this);
                             });
@@ -613,11 +631,11 @@ namespace Clearinet
                         {
                             CApp.UI.UpdateViewItem(this);
                         });
-                        if (!_isCaptureFacade) ++state;
+                        ++state;
                         break;
 
                     case ExchangeState.SendingResponse:
-                        if (!_isCaptureFacade) ++state;
+                        ++state;
                         Timers.ClientBeginResponse = DateTime.Now;
 
                         break;
@@ -742,12 +760,12 @@ namespace Clearinet
 
         public string GetRequestBodyAsString()
         {
-            byte[] decompressed = DecodeBodyFromHeaders(RequestHeaders, RequestBody);
+            byte[] decompressed = HTTPParser.DecodeBodyFromHeaders(RequestHeaders, RequestBody);
             return Encoding.UTF8.GetString(decompressed); // TODO: Use the charset from the Content-Type header if present.
         }
         public string GetResponseBodyAsString()
         {
-            byte[] decompressed = DecodeBodyFromHeaders(ResponseHeaders, ResponseBody);
+            byte[] decompressed = HTTPParser.DecodeBodyFromHeaders(ResponseHeaders, ResponseBody);
             return Encoding.UTF8.GetString(decompressed); // TODO: Use the charset from the Content-Type header if present.
         }
 
@@ -762,213 +780,17 @@ namespace Clearinet
 
         public byte[] GetRequestBodyAsDecodedBytes()
         {
-            return DecodeBodyFromHeaders(RequestHeaders, RequestBody);
+            return HTTPParser.DecodeBodyFromHeaders(RequestHeaders, RequestBody);
         }
         public byte[] GetResponseBodyAsDecodedBytes()
         {
-            return DecodeBodyFromHeaders(ResponseHeaders, ResponseBody);
+            return HTTPParser.DecodeBodyFromHeaders(ResponseHeaders, ResponseBody);
         }
 
         // TODO: Move this somewhere sane. But that'll entail moving GetEncodingTokens, etc.
         // Return a decoded body given a set of headers.
-        public static byte[] DecodeBodyFromHeaders(in HTTPHeaders headers, in byte[] bodyBytes)
-        {
-            byte[] decoded = bodyBytes ?? Array.Empty<byte>();
-            if (headers == null || !decoded.HasData()) return decoded;
 
-            List<string> transferEncodings = GetEncodingTokens(headers, "Transfer-Encoding");
-            for (int i = transferEncodings.Count - 1; i >= 0 && decoded.HasData(); --i)
-            {
-                decoded = DecodeTransferEncoding(transferEncodings[i], decoded);
-            }
 
-            List<string> contentEncodings = GetEncodingTokens(headers, "Content-Encoding");
-            for (int i = contentEncodings.Count - 1; i >= 0 && decoded.HasData(); --i)
-            {
-                decoded = DecodeContentEncoding(contentEncodings[i], decoded);
-            }
-
-            return decoded;
-        }
-
-        private static List<string> GetEncodingTokens(HTTPHeaders headers, string headerName)
-        {
-            var tokens = new List<string>();
-            if (headers is IEnumerable<HTTPHeaderItem> allHeaders)
-            {
-                foreach (var header in allHeaders)
-                {
-                    if (!header.Name.OICEquals(headerName)) continue;
-                    AddEncodingTokens(tokens, header.Value);
-                }
-            }
-            else
-            {
-                AddEncodingTokens(tokens, headers[headerName]);
-            }
-            return tokens;
-        }
-
-        private static void AddEncodingTokens(List<string> tokens, string headerValue)
-        {
-            if (string.IsNullOrWhiteSpace(headerValue)) return;
-
-            string[] parts = headerValue.Split(',');
-            for (int i = 0; i < parts.Length; ++i)
-            {
-                string token = parts[i]?.Trim();
-                if (string.IsNullOrEmpty(token)) continue;
-
-                int parameterDelimiter = token.IndexOf(';');
-                if (parameterDelimiter >= 0)
-                {
-                    token = token.Substring(0, parameterDelimiter).Trim();
-                }
-
-                if (!string.IsNullOrEmpty(token)) tokens.Add(token);
-            }
-        }
-
-        private static byte[] DecodeTransferEncoding(string encoding, byte[] input)
-        {
-            switch (encoding.ToLowerInvariant())
-            {
-                case "identity":
-                    return input;
-                case "chunked":
-                    return DecodeChunkedBody(input);
-                case "gzip":
-                    return Utilities.GzipExpand(input);
-                case "deflate":
-                    return Utilities.DeflaterExpand(input, true);
-                case "br":
-                    return Utilities.BrotliExpand(input);
-                case "zstd":
-                    return Utilities.Zstdexpand(input);
-                default:
-                    throw new InvalidDataException($"Unsupported Transfer-Encoding token '{encoding}'.");
-            }
-        }
-
-        private static byte[] DecodeContentEncoding(string encoding, byte[] input)
-        {
-            switch (encoding.ToLowerInvariant())
-            {
-                case "identity":
-                    return input;
-                case "gzip":
-                    return Utilities.GzipExpand(input);
-                case "deflate":
-                    return Utilities.DeflaterExpand(input, true);
-                case "br":
-                    return Utilities.BrotliExpand(input);
-                case "zstd":
-                    return Utilities.Zstdexpand(input);
-                default:
-                    throw new InvalidDataException($"Unsupported Content-Encoding token '{encoding}'.");
-            }
-        }
-
-        private static byte[] DecodeChunkedBody(byte[] chunkedBody)
-        {
-            if (!chunkedBody.HasData()) return Array.Empty<byte>();
-
-            using (var input = new MemoryStream(chunkedBody, writable: false))
-            using (var output = new MemoryStream(chunkedBody.Length))
-            {
-                while (true)
-                {
-                    string chunkSizeLine = ReadHttpLine(input) ?? throw new InvalidDataException("Chunked body ended before a terminating chunk was found.");
-                    int extensionDelimiter = chunkSizeLine.IndexOf(';');
-                    if (extensionDelimiter >= 0)
-                    {
-                        chunkSizeLine = chunkSizeLine.Substring(0, extensionDelimiter);
-                    }
-
-                    chunkSizeLine = chunkSizeLine.Trim();
-                    if (!int.TryParse(chunkSizeLine, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int chunkSize))
-                    {
-                        throw new InvalidDataException($"Invalid chunk size line '{chunkSizeLine}'.");
-                    }
-
-                    if (chunkSize == 0)
-                    {
-                        SkipChunkTrailers(input);
-                        break;
-                    }
-
-                    CopyChunkData(input, output, chunkSize);
-                    VerifyChunkTerminator(input);
-                }
-
-                return output.ToArray();
-            }
-        }
-
-        private static string ReadHttpLine(Stream input)
-        {
-            var lineBuilder = new StringBuilder();
-            while (true)
-            {
-                int next = input.ReadByte();
-                if (next < 0)
-                {
-                    return lineBuilder.Length == 0 ? null : lineBuilder.ToString();
-                }
-
-                if (next == '\n') return lineBuilder.ToString();
-                if (next == '\r')
-                {
-                    int afterCr = input.ReadByte();
-                    if (afterCr < 0 || afterCr == '\n') return lineBuilder.ToString();
-                    lineBuilder.Append((char)next);
-                    lineBuilder.Append((char)afterCr);
-                    continue;
-                }
-
-                lineBuilder.Append((char)next);
-            }
-        }
-
-        private static void SkipChunkTrailers(Stream input)
-        {
-            while (true)
-            {
-                string trailer = ReadHttpLine(input);
-                if (string.IsNullOrEmpty(trailer)) return;
-            }
-        }
-
-        private static void CopyChunkData(Stream input, Stream output, int chunkSize)
-        {
-            int remaining = chunkSize;
-            byte[] buffer = new byte[Math.Min(chunkSize, 8192)];
-            while (remaining > 0)
-            {
-                int bytesRead = input.Read(buffer, 0, Math.Min(buffer.Length, remaining));
-                if (bytesRead <= 0)
-                {
-                    throw new InvalidDataException("Chunk data ended before the declared chunk size was reached.");
-                }
-
-                output.Write(buffer, 0, bytesRead);
-                remaining -= bytesRead;
-            }
-        }
-
-        private static void VerifyChunkTerminator(Stream input)
-        {
-            int first = input.ReadByte();
-            if (first == '\r')
-            {
-                int second = input.ReadByte();
-                if (second == '\n') return;
-                throw new InvalidDataException("Chunk data was not followed by a CRLF terminator.");
-            }
-
-            if (first == '\n') return;
-            throw new InvalidDataException("Chunk data was not followed by a line terminator.");
-        }
         public ExchangeTimers Timers = new ExchangeTimers();
 
         // ISSUE: For the core engine, we won't have a ListViewItem;
@@ -1061,41 +883,6 @@ namespace Clearinet
             this._arrRequestBody = arrReqBody; // CLONE?
         }
 
-        // TODO: This is a hack used by the facade. Get rid of it.
-        /// <summary>
-        /// Updates a capture-engine facade without executing the request-processing state machine.
-        /// Call on the UI thread with independently owned headers and body arrays.
-        /// </summary>
-        public void UpdateFromCapture(HTTPRequestHeaders request, byte[] requestBody,
-            HTTPResponseHeaders response, byte[] responseBody, ExchangeFlags flags, ExchangeState capturedState)
-        {
-            UpdateFromCapture(request, requestBody, response, responseBody, flags, capturedState, false);
-        }
-
-        /// <summary>
-        /// Updates an externally driven exchange, optionally running state callbacks and tampering hooks.
-        /// The capture engine remains responsible for network I/O. Call on the UI thread.
-        /// </summary>
-        public void UpdateFromCapture(HTTPRequestHeaders request, byte[] requestBody,
-            HTTPResponseHeaders response, byte[] responseBody, ExchangeFlags flags, ExchangeState capturedState,
-            bool notifyStateChanged)
-        {
-            if (!Enum.IsDefined(typeof(ExchangeState), capturedState))
-                throw new ArgumentOutOfRangeException(nameof(capturedState));
-            EnsureID();
-            _isCaptureFacade = true;
-            RequestHeaders = request ?? throw new ArgumentNullException(nameof(request));
-            RequestBody = requestBody ?? Array.Empty<byte>();
-            ResponseHeaders = response;
-            ResponseBody = responseBody ?? Array.Empty<byte>();
-            BitFlags = flags;
-            if (notifyStateChanged)
-                state = capturedState;
-            else
-                _state = capturedState;
-            CApp.UI?.UpdateViewItem(this);
-        }
-
         public string RequestMethod
         {
             get
@@ -1115,7 +902,9 @@ namespace Clearinet
         /// </summary>
         public void Ignore()
         {
-            SetBitFlag(ExchangeFlags.Ignored);
+            SetBitFlag(ExchangeFlags.Ignored | ExchangeFlags.RequestStreamed | ExchangeFlags.ResponseStreamed
+                        | ExchangeFlags.RequestBodyDropped | ExchangeFlags.ResponseBodyDropped);
+
             if (HTTPMethodIs("CONNECT"))
             {
                 oFlags["x-no-decrypt"] = "CalledIgnore";
@@ -1123,10 +912,10 @@ namespace Clearinet
             }
             else
             {
+                // TODO: Is this redundant with the BitFlags?
                 oFlags["log-drop-response-body"] = "CalledIgnore";
                 oFlags["log-drop-request-body"] = "CalledIgnore";
             }
-            // TODO: configure both request and respones to stream
         }
 
         public bool isTunnel { get => HTTPMethodIs("CONNECT"); }

@@ -12,8 +12,14 @@ namespace Clearinet.CaptureEngine
 {
     internal enum ServerPipeBindingPolicy
     {
+        // This ServerPipe can be used to satisfy any request.
         Free,
+        // This ServerPipe can only be used to satisfy a request from the same client process that
+        // originally requested its creation.
         Process,
+
+        // This ServerPipe can only be used to satisfy a request from the same ClientPipe that originally
+        // requested its creation.
         PipeBound
     }
 
@@ -85,17 +91,21 @@ namespace Clearinet.CaptureEngine
             _disposed = true;
             try { Stream.Dispose(); } finally { Socket.Dispose(); }
         }
-    }
+    }  // End of class ClientPipe
 
     internal sealed class ServerPipe : IDisposable
     {
         private bool _disposed;
 
+        internal List<long> HandledExchangeIds = new List<long>();
+
         internal ServerPipe(Socket socket, Stream stream, ServerPipeBindingPolicy bindingPolicy,
-            string processIdentity, Guid clientPipeId)
+            string processIdentity, Guid clientPipeId, long idCreatedFor = -1)
         {
             Socket = socket ?? throw new ArgumentNullException(nameof(socket));
             Stream = stream ?? throw new ArgumentNullException(nameof(stream));
+            Debug.Assert(0 == HandledExchangeIds.Count);
+            HandledExchangeIds.Add(idCreatedFor);
             BindingPolicy = bindingPolicy;
             ProcessIdentity = processIdentity ?? string.Empty;
             ClientPipeId = clientPipeId;
@@ -137,7 +147,7 @@ namespace Clearinet.CaptureEngine
             _disposed = true;
             try { Stream.Dispose(); } finally { Socket.Dispose(); }
         }
-    }
+    }  // End of class ServerPipe
 
     internal static class CapturePipeSocket
     {
@@ -168,6 +178,9 @@ namespace Clearinet.CaptureEngine
             _stream = stream ?? throw new ArgumentNullException(nameof(stream));
         }
 
+
+        // Detaches the unread portion of the stream and returns a new stream that will
+        // first return the previously-unread bytes, then continue reading from the live stream.
         internal Stream DetachUnreadStream()
         {
             int remaining = _count - _offset;
@@ -177,6 +190,7 @@ namespace Clearinet.CaptureEngine
             return new BufferedPrefixStream(prefix, _stream);
         }
 
+        // TODO: This shouldn't return anything, it should just update the Pipes.
         internal async Task<(Clearinet.HTTPRequestHeaders requestHeaders, byte[] requestBody)> ReadRequestAsync(CancellationToken token)
         {
             byte[] headerBytes = await ReadHeaderBlockAsync(token).ConfigureAwait(false);
@@ -195,8 +209,11 @@ namespace Clearinet.CaptureEngine
             return (headers, body);
         }
 
+        // TODO: We shouldn't be returning anything here. The headers and body should go on the Exchange, and the
+        // pipe's reusability should be tracked on the Pipe itself.
+
         internal async Task<(Clearinet.HTTPResponseHeaders responseHeaders, byte[] responseBody, bool pipeIsReusable)> ReadResponseAsync(
-            string requestMethod, CancellationToken token)
+            Exchange xc, string requestMethod, CancellationToken token)
         {
             while (true)
             {
@@ -205,28 +222,31 @@ namespace Clearinet.CaptureEngine
 
                 string headerText = CONFIG.encodingOfHeaders.GetString(headerBytes);
                 var (version, statusCode, statusText, headerLines) = Parser.ParseResponseHeaders(headerText);
-                var headers = new Clearinet.HTTPResponseHeaders(statusCode, statusText, headerLines)
+                xc.ResponseHeaders = new Clearinet.HTTPResponseHeaders(statusCode, statusText, headerLines)
                 {
                     HTTPVersion = version
                 };
 
-                if (headers.Exists("Transfer-Encoding") && headers.Exists("Content-Length"))
+                xc.state = ExchangeState.ReadingResponseBody;
+
+                if (xc.ResponseHeaders.Exists("Transfer-Encoding")
+                    && xc.ResponseHeaders.Exists("Content-Length"))
                 {
                     /*
                      * RFC 9112, Section 6.1: Explicitly forbids senders from combining the two headers in any HTTP message (both requests and responses):
                      * A sender MUST NOT send a Content-Length header field in any message that contains a Transfer-Encoding header field."
                     */
                     Debug.Assert(false, "A response cannot contain both Transfer-Encoding and Content-Length.");
-                    headers.RenameHeaderItems("Content-Length", "PROTOCOL-VIOLATION-Content-Length");
+                    xc.ResponseHeaders.RenameHeaderItems("Content-Length", "PROTOCOL-VIOLATION-Content-Length");
                 }
 
-                bool bHasConnectionClose = headers.ExistsAndContains("Connection", "close");
+                bool bHasConnectionClose = xc.ResponseHeaders.ExistsAndContains("Connection", "close");
 
                 // Handle HTTP/1.xx informational responses (100-199), except for 101 Switching Protocols which is handled below.
                 if (statusCode.InRange(100, 199) && statusCode != 101)
                 {
                     // RFC 7230 Section 3.3.3: "All 1xx (Informational), 204 (No Content), and 304 (Not Modified) responses do not include a message body."
-                    if (headers.Exists("Content-Length") && !headers.ExistsAndContains("Content-Length", "0"))
+                    if (xc.ResponseHeaders.Exists("Content-Length") && !xc.ResponseHeaders.ExistsAndContains("Content-Length", "0"))
                     {
                         Debug.Assert(false, "Content is unexpected on a HTTP/1.xx");
                     }
@@ -244,38 +264,45 @@ namespace Clearinet.CaptureEngine
                 {
                     bool illegalLength = statusCode != 304 &&
                                         !requestMethod.OICEquals("HEAD") &&
-                                        headers.Exists("Content-Length") &&
-                                        !headers.ExistsAndContains("Content-Length", "0");
+                                        xc.ResponseHeaders.Exists("Content-Length") &&
+                                        !xc.ResponseHeaders.ExistsAndContains("Content-Length", "0");
                     /* TODO: Track any TE/unexpectedCL as HTTP Protocol violation. */
                     Debug.Assert(!illegalLength, "Content is unexpected on this response!");
-                    return (headers, Array.Empty<byte>(),
+                    return (xc.ResponseHeaders, Array.Empty<byte>(),
                         statusCode != 101        // Cannot reuse the socket if it's gonna be piping WebSocket messages
                         && !illegalLength        // Don't reuse the socket if there's possibly an illegal body
                         && !bHasConnectionClose  // Don't reuse the socket if the server doesn't want us to
                     );
                 }
 
-                if (ContainsHeaderToken(headers, "Transfer-Encoding", "chunked"))
+                if (ContainsHeaderToken(xc.ResponseHeaders, "Transfer-Encoding", "chunked"))
                 {
                     byte[] chunkedBody = await ReadChunkedBodyAsync(token).ConfigureAwait(false);
-                    return (headers, chunkedBody, !bHasConnectionClose); /*hack: not quite right*/
+                    return (xc.ResponseHeaders, chunkedBody, !bHasConnectionClose); /*hack: not quite right*/
                 }
 
-                if (headers.Exists("Transfer-Encoding"))
+                if (xc.ResponseHeaders.Exists("Transfer-Encoding"))
                 {
                     Debug.Assert(false, "Unexpected T-E, but it's possible to have a compression alg here.");
                     //return (headers, await ReadToEndAsync(token).ConfigureAwait(false), false);
                 }
 
-                if (headers.Exists("Content-Length"))
+                if (xc.ResponseHeaders.Exists("Content-Length"))
                 {
-                    int contentLength = GetContentLength(headers);
-                    return (headers, await ReadExactlyAsync(contentLength, token).ConfigureAwait(false),
+                    int contentLength = GetContentLength(xc.ResponseHeaders);
+                    return (xc.ResponseHeaders, await ReadExactlyAsync(contentLength, token).ConfigureAwait(false),
                         !bHasConnectionClose); /*hack: not quite right*/
                 }
 
-                Debug.Assert(bHasConnectionClose, "Unexpected response with no framing and no Connection: close.\n\n" + headers.ToString(true, true));
-                return (headers, await ReadToEndAsync(token).ConfigureAwait(false), false);
+                Debug.Assert(bHasConnectionClose, "Unexpected response with no framing and no Connection: close.\n\n" +
+                    xc.ResponseHeaders.ToString(true, true));
+
+
+                // Read the response body.
+                byte[] body = await ReadToEndAsync(token).ConfigureAwait(false);
+
+                // Return the headers and body.
+                return (xc.ResponseHeaders, body, false);
             }
         }
 
@@ -441,6 +468,10 @@ namespace Clearinet.CaptureEngine
             return available;
         }
 
+        /// <summary>
+        /// A stream that first resturns a set of previously-unread data from a prior stream, then
+        /// reads from the live stream.
+        /// </summary>
         private sealed class BufferedPrefixStream : Stream
         {
             private readonly byte[] _prefix;
