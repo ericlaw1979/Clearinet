@@ -132,8 +132,7 @@ namespace Clearinet
             return $"{responseCode} {ResponseHeaders.StatusText}";
         }
 
-
-        // TODO: Not sure I want it like this.
+        // TODO: Not sure I want it like this, but since I don't yet support upstream proxies, it doesn't matter yet.
         public bool bypassGateway
         {
             get => oFlags.ContainsKey("net-bypassgateway");
@@ -144,15 +143,66 @@ namespace Clearinet
         public bool uriContains(string s) => urlContains(s);
         public bool urlContains(string s) => fullUrl.OICContains(s);
 
-        // TODO: NYI. 
-        public int utilFindInRequest(string sFind, bool bIgnoreCase) { return -1; }
-        public int utilFindInResponse(string sFind, bool bIgnoreCase) { return -1; }
+        public int utilFindInRequest(string sFind, bool bIgnoreCase)
+        {
+            string body = Parser.GetEntityBodyAsString(RequestHeaders, RequestBody);
+            StringComparison comparison = bIgnoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            return body.IndexOf(sFind, comparison);
+        }
 
-        public bool utilReplaceInRequest(string sFrom, string sTo) { return false; }
-        public bool utilReplaceInResponse(string sFrom, string sTo) { return false; }
-        public bool utilReplaceOnceInResponse(string sFrom, string sTo, bool bIgnoreCase) { return false; }
+        public int utilFindInResponse(string sFind, bool bIgnoreCase)
+        {
+            string body = Parser.GetEntityBodyAsString(ResponseHeaders, ResponseBody);
+            StringComparison comparison = bIgnoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            return body.IndexOf(sFind, comparison);
+        }
 
-        public bool utilReplaceRegexInResponse(string sFromRegEx, string sToExpression) { return false; }
+        public bool utilReplaceInRequest(string sFrom, string sTo)
+        {
+            string body = Parser.GetEntityBodyAsString(RequestHeaders, RequestBody);
+            if (body.IndexOf(sFrom, StringComparison.Ordinal) < 0) return false;
+
+            string replaced = body.Replace(sFrom, sTo);
+            if (!String.Equals(body, replaced, StringComparison.Ordinal)) SetRequestBody(Parser.GetEntityBodyBytes(replaced, RequestHeaders, RequestBody));
+            return true;
+        }
+
+        public bool utilReplaceInResponse(string sFrom, string sTo)
+        {
+            string body = Parser.GetEntityBodyAsString(ResponseHeaders, ResponseBody);
+            if (body.IndexOf(sFrom, StringComparison.Ordinal) < 0) return false;
+
+            string replaced = body.Replace(sFrom, sTo);
+            if (!String.Equals(body, replaced, StringComparison.Ordinal)) SetResponseBody(Parser.GetEntityBodyBytes(replaced, ResponseHeaders, ResponseBody));
+            return true;
+        }
+
+        public bool utilReplaceOnceInResponse(string sFrom, string sTo, bool bIgnoreCase)
+        {
+            if (sFrom == null) throw new ArgumentNullException(nameof(sFrom));
+            if (sFrom.Length == 0) throw new ArgumentException("The value cannot be empty.", nameof(sFrom));
+
+            string body = Parser.GetEntityBodyAsString(ResponseHeaders, ResponseBody);
+            StringComparison comparison = bIgnoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            int index = body.IndexOf(sFrom, comparison);
+            if (index < 0) return false;
+            if (sTo == null) throw new ArgumentNullException(nameof(sTo));
+
+            string replaced = body.Substring(0, index) + sTo + body.Substring(index + sFrom.Length);
+            if (!String.Equals(body, replaced, StringComparison.Ordinal)) SetResponseBody(Parser.GetEntityBodyBytes(replaced, ResponseHeaders, ResponseBody));
+            return true;
+        }
+
+        public bool utilReplaceRegexInResponse(string sFromRegEx, string sToExpression)
+        {
+            string body = Parser.GetEntityBodyAsString(ResponseHeaders, ResponseBody);
+            Regex regex = new Regex(sFromRegEx);
+            if (!regex.IsMatch(body)) return false;
+
+            string replaced = regex.Replace(body, sToExpression);
+            if (!String.Equals(body, replaced, StringComparison.Ordinal)) SetResponseBody(Parser.GetEntityBodyBytes(replaced, ResponseHeaders, ResponseBody));
+            return true;
+        }
 
         public void utilCreateResponseAndBypassServer()
         {
@@ -162,7 +212,12 @@ namespace Clearinet
 
         public void utilSetRequestBody(string sBody)
         {
-            RequestBody = Encoding.UTF8.GetBytes(sBody);
+            SetRequestBody(Parser.GetEntityBodyBytes(sBody, RequestHeaders, RequestBody));
+        }
+
+        private void SetRequestBody(byte[] body)
+        {
+            RequestBody = body;
             if (null == RequestHeaders) RequestHeaders = new HTTPRequestHeaders();
             RequestHeaders["Content-Length"] = $"{RequestBody.Length}";
             RequestHeaders.Remove("Transfer-Encoding");
@@ -170,7 +225,12 @@ namespace Clearinet
 
         public void utilSetResponseBody(string sBody)
         {
-            ResponseBody = Encoding.UTF8.GetBytes(sBody);
+            SetResponseBody(Parser.GetEntityBodyBytes(sBody, ResponseHeaders, ResponseBody));
+        }
+
+        private void SetResponseBody(byte[] body)
+        {
+            ResponseBody = body;
             if (null == ResponseHeaders) ResponseHeaders = new HTTPResponseHeaders();
             ResponseHeaders["Content-Length"] = $"{ResponseBody.Length}";
             ResponseHeaders.Remove("Transfer-Encoding");
@@ -192,7 +252,7 @@ namespace Clearinet
             try
             {
                 // TODO: *Technically* we might not've removed everything, and in such a case we should return false;
-                RequestBody = HTTPParser.DecodeBodyFromHeaders(RequestHeaders, RequestBody);
+                RequestBody = Parser.DecodeBodyFromHeaders(RequestHeaders, RequestBody);
                 RequestHeaders.Remove("Content-Encoding", "Transfer-Encoding");
             }
             catch (Exception ex)
@@ -212,7 +272,7 @@ namespace Clearinet
             if (!ResponseHeaders.ExistsAny("Content-Encoding", "Transfer-Encoding")) return true;
             try
             {
-                ResponseBody = HTTPParser.DecodeBodyFromHeaders(ResponseHeaders, ResponseBody);
+                ResponseBody = Parser.DecodeBodyFromHeaders(ResponseHeaders, ResponseBody);
                 ResponseHeaders.Remove("Content-Encoding", "Transfer-Encoding");
             }
             catch (Exception ex)
@@ -236,8 +296,8 @@ namespace Clearinet
                 ? "[" + hostname + "]" : hostname;
         }
 
-        // TODO: Add a convenience handler that tries to get a .NET URL from the string?
         // For silly historical reasons, this is the schemeless-url.
+        // TODO: Add a convenience handler that tries to create a DotNet URL object from the string?
         public string url
         {
             get
@@ -340,6 +400,7 @@ namespace Clearinet
             }
         }
 
+        // TODO: Probably should be internal?
         public void RecordClientEndpoint(IPEndPoint ipepClient)
         {
             _ipepClient = ipepClient;
@@ -471,7 +532,7 @@ namespace Clearinet
 
         internal void Abort()
         {
-            // TODO: Kill everything, including RST'ing the pipes.
+            // TODO: Kill everything, including RST'ing any pipes that might be in a bad state.
             state = ExchangeState.Aborted;
         }
 
@@ -675,6 +736,13 @@ namespace Clearinet
         /// </remarks>
         public void Resume()
         {
+            /* TODO: I think this AI code is mostly all wrong. This method should just queue a worker to advance the
+             * state machine, and the state machine should call the appropriate commit methods.
+             * 
+             *  if (x.state == ExchangeState.HandTamperRequest) commitAnyRequestChanges(sender, new CancelEventArgs());
+             *   else if (x.state == ExchangeState.HandTamperResponse) commitAnyResponseChanges(sender, new CancelEventArgs());
+             *
+            */
             lock (_stateLock)
             {
                 if (_pauseCompletion == null || _resumeQueued) return;
@@ -693,7 +761,7 @@ namespace Clearinet
                     catch (Exception ex)
                     {
                         Abort();
-                        CApp.ReportException(ex, "Resuming exchange failed");
+                        CApp.ReportException(ex, "Resuming Exchange failed");
                     }
                 });
             }
@@ -825,13 +893,13 @@ namespace Clearinet
 
         public string GetRequestBodyAsString()
         {
-            byte[] decompressed = HTTPParser.DecodeBodyFromHeaders(RequestHeaders, RequestBody);
-            return Encoding.UTF8.GetString(decompressed); // TODO: Use the charset from the Content-Type header if present.
+            byte[] decompressed = Parser.DecodeBodyFromHeaders(RequestHeaders, RequestBody);
+            return Parser.GetEntityBodyAsString(RequestHeaders, decompressed);
         }
         public string GetResponseBodyAsString()
         {
-            byte[] decompressed = HTTPParser.DecodeBodyFromHeaders(ResponseHeaders, ResponseBody);
-            return Encoding.UTF8.GetString(decompressed); // TODO: Use the charset from the Content-Type header if present.
+            byte[] decompressed = Parser.DecodeBodyFromHeaders(ResponseHeaders, ResponseBody);
+            return Parser.GetEntityBodyAsString(ResponseHeaders, decompressed);
         }
 
         public string GetResponseBodyAsDataURL()
@@ -845,11 +913,11 @@ namespace Clearinet
 
         public byte[] GetRequestBodyAsDecodedBytes()
         {
-            return HTTPParser.DecodeBodyFromHeaders(RequestHeaders, RequestBody);
+            return Parser.DecodeBodyFromHeaders(RequestHeaders, RequestBody);
         }
         public byte[] GetResponseBodyAsDecodedBytes()
         {
-            return HTTPParser.DecodeBodyFromHeaders(ResponseHeaders, ResponseBody);
+            return Parser.DecodeBodyFromHeaders(ResponseHeaders, ResponseBody);
         }
 
         // TODO: Move this somewhere sane. But that'll entail moving GetEncodingTokens, etc.

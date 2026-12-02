@@ -72,7 +72,7 @@ namespace TestExtensions
 
         private static Exchange Build(PcapExchange item)
         {
-            HTTPRequestHeaders request = HTTPParser.ParseRequest(item.RequestHeaders);
+            HTTPRequestHeaders request = Parser.ParseRequest(item.RequestHeaders);
             request.UriScheme = "http";
             Uri absolute;
             if (item.Method != "CONNECT" && Uri.TryCreate(item.Target, UriKind.Absolute, out absolute) &&
@@ -93,7 +93,7 @@ namespace TestExtensions
                 HTTPVersion = request.HTTPVersion,
                 StatusCode = 0,
                 StatusText = "Response not captured"
-            } : HTTPParser.ParseResponse(item.ResponseHeaders);
+            } : Parser.ParseResponse(item.ResponseHeaders);
             ExchangeFlags flags = ExchangeFlags.ImportedFromOtherTool;
             if (request.UriScheme == "https") flags |= ExchangeFlags.IsHTTPS;
             if (item.RequestIncomplete) flags |= ExchangeFlags.RequestBodyDropped;

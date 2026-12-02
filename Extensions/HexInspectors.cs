@@ -60,7 +60,7 @@ namespace Extensions
                 if (bDirty)
                 {
                     hvViewer.SplitContentToByteArrays();
-                    HTTPRequestHeaders hrh = HTTPParser.ParseRequest(Encoding.UTF8.GetString(hvViewer.headerBytes));
+                    HTTPRequestHeaders hrh = Parser.ParseRequest(Encoding.UTF8.GetString(hvViewer.headerBytes));
                     // Note: caller will update Content-Length header if present and if bodyBytes.Length != hrh.ContentLength
                     return hrh;
                 }
@@ -143,7 +143,7 @@ namespace Extensions
                 if (bDirty)
                 {
                     hvViewer.SplitContentToByteArrays();
-                    HTTPResponseHeaders hrh = HTTPParser.ParseResponse(Encoding.UTF8.GetString(hvViewer.headerBytes));
+                    HTTPResponseHeaders hrh = Parser.ParseResponse(Encoding.UTF8.GetString(hvViewer.headerBytes));
                     // Note: caller will update Content-Length header if present and if bodyBytes.Length != hrh.ContentLength
                     return hrh;
                 }

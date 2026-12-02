@@ -9,6 +9,57 @@ namespace Clearinet
 {
     public static class Parser
     {
+        /// <summary>
+        /// Uses the Content-Type charset, otherwise a Unicode preamble, otherwise UTF-8.
+        /// Invalid Content-Type values and unsupported charsets are ignored.
+        /// </summary>
+        public static Encoding getEntityBodyEncoding(HTTPHeaders headers, byte[] body)
+        {
+            string contentType = headers?["Content-Type"];
+            if (System.Net.Http.Headers.MediaTypeHeaderValue.TryParse(contentType, out var mediaType))
+            {
+                string charset = mediaType.CharSet?.Trim('"').Trim();
+                if (charset.HasText())
+                {
+                    try
+                    {
+                        return Encoding.GetEncoding(charset);
+                    }
+                    catch (ArgumentException)
+                    {
+                        // Invalid charset names must not prevent preamble detection.
+                    }
+                    catch (NotSupportedException)
+                    {
+                        // A recognized charset may be unavailable on this system.
+                    }
+                }
+            }
+
+            // UTF-32 must precede UTF-16 because their little-endian preambles overlap.
+            foreach (Encoding encoding in new[] { Encoding.UTF32, Encoding.BigEndianUnicode, Encoding.Unicode, Encoding.UTF8 })
+            {
+                // If the body starts with an encoding's preamble, use it.
+                if (GetEntityBodyPreambleLength(encoding, body) > 0) return encoding;
+            }
+            return Encoding.UTF8;
+        }
+
+        /// <summary>
+        /// Return the length of the preamble (aka Byte order marker) if the body starts with that preamble.
+        /// </summary>
+        /// <returns>0 if the preamble is not present, otherwise, the length of the preamble.</returns>
+        internal static int GetEntityBodyPreambleLength(Encoding encoding, byte[] body)
+        {
+            byte[] preamble = encoding.GetPreamble();
+            if (body == null || body.Length < preamble.Length) return 0;
+            for (int i = 0; i < preamble.Length; ++i)
+            {
+                if (body[i] != preamble[i]) return 0;
+            }
+            return preamble.Length;
+        }
+
         internal static bool ParseHeaderLines(HTTPHeaders headers, string[] arrHeaderLines, int iStartFrom, ref string sErrors)
         {
             bool bResult = true;
@@ -370,10 +421,22 @@ namespace Clearinet
 
             return (version, statusCode, statusText);
         }
-    }
 
-    public class HTTPParser
-    {
+        internal static string GetEntityBodyAsString(HTTPHeaders headers, byte[] body)
+        {
+            body = body ?? Array.Empty<byte>();
+            Encoding encoding = Parser.getEntityBodyEncoding(headers, body);
+            int preambleLength = Parser.GetEntityBodyPreambleLength(encoding, body);
+            return encoding.GetString(body, preambleLength, body.Length - preambleLength);
+        }
+
+        internal static byte[] GetEntityBodyBytes(string text, HTTPHeaders headers, byte[] originalBody)
+        {
+            Encoding encoding = Parser.getEntityBodyEncoding(headers, originalBody);
+            byte[] body = encoding.GetBytes(text);
+            return Parser.GetEntityBodyPreambleLength(encoding, originalBody) > 0 ? encoding.GetPreamble().Append(body) : body;
+        }
+
         public static HTTPRequestHeaders ParseRequest(string sRequest)
         {
             var (method, path, version, headerList, origin) = Parser.ParseRequestHeaders(sRequest);

@@ -1475,7 +1475,7 @@ namespace ImportNetlog
                         if (null != alHeaderLines && alHeaderLines.Count > 0)
                         {
                             string sRequest = sMethod + " " + sURL + " HTTP/1.1\r\n" + String.Join("\r\n", alHeaderLines.Cast<string>().ToArray());
-                            oRQH = HTTPParser.ParseRequest(sRequest);
+                            oRQH = Parser.ParseRequest(sRequest);
                             AnnotateHeadersWithUnsentCookies(oRQH, listCookieSendExclusions);
                         }
                         continue;
@@ -1488,7 +1488,7 @@ namespace ImportNetlog
                         string sRequest = HeadersToString(htParams["headers"]);
                         if (!String.IsNullOrEmpty(sRequest))
                         {
-                            oRQH = HTTPParser.ParseRequest(sRequest);
+                            oRQH = Parser.ParseRequest(sRequest);
                             AnnotateHeadersWithUnsentCookies(oRQH, listCookieSendExclusions);
                         }
                         continue;
@@ -1501,7 +1501,7 @@ namespace ImportNetlog
                         string sRequest = HeadersToString(htParams["headers"]);
                         if (!String.IsNullOrEmpty(sRequest))
                         {
-                            oRQH = HTTPParser.ParseRequest(sRequest);
+                            oRQH = Parser.ParseRequest(sRequest);
                             AnnotateHeadersWithUnsentCookies(oRQH, listCookieSendExclusions);
                         }
                         continue;
@@ -1597,7 +1597,7 @@ namespace ImportNetlog
                         if (null != alHeaderLines && alHeaderLines.Count > 0)
                         {
                             string sResponse = string.Join("\r\n", alHeaderLines.Cast<string>().ToArray());
-                            oRPH = HTTPParser.ParseResponse(sResponse);
+                            oRPH = Parser.ParseResponse(sResponse);
                             if (null != alEarlyHints && alEarlyHints.Count > 0)
                             {
                                 foreach (string s in alEarlyHints)
@@ -1675,7 +1675,7 @@ namespace ImportNetlog
             if (null == oRQH)
             {
                 if (String.IsNullOrWhiteSpace(sURL)) sURL = "https://missing-data/";
-                oRQH = HTTPParser.ParseRequest($"{sMethod} https://missing-data/ HTTP/1.1\r\nMissing-Data: Request Headers not captured in NetLog\r\n\r\n");
+                oRQH = Parser.ParseRequest($"{sMethod} https://missing-data/ HTTP/1.1\r\nMissing-Data: Request Headers not captured in NetLog\r\n\r\n");
             }
 
             if (!oRQH.Exists("Host"))

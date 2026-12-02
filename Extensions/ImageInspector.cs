@@ -76,7 +76,7 @@ namespace Extensions
                 // trying to render it.
                 if (bHasEncoding && sContentType.OICStartsWith("image/"))
                 {
-                    arrBody = HTTPParser.DecodeBodyFromHeaders(headers, arrBody);
+                    arrBody = Parser.DecodeBodyFromHeaders(headers, arrBody);
                 }
                 imageBytes = arrBody;
 

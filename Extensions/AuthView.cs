@@ -316,7 +316,7 @@ namespace Extensions
             byte[] decodedBytes;
             try
             {
-                decodedBytes = HTTPParser.DecodeBodyFromHeaders(headers, bodyBytes);
+                decodedBytes = Parser.DecodeBodyFromHeaders(headers, bodyBytes);
             }
             catch
             {

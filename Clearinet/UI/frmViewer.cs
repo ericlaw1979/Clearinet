@@ -377,7 +377,7 @@ namespace Clearinet
             {
                 HTTPRequestHeaders transferHeaders = headers.Clone();
                 transferHeaders.Remove("Content-Encoding");
-                body = HTTPParser.DecodeBodyFromHeaders(transferHeaders, body);
+                body = Parser.DecodeBodyFromHeaders(transferHeaders, body);
             }
             if (body.Length > 0 || (!isHead && headers.ExistsAny("Content-Length", "Transfer-Encoding")))
             {
@@ -3103,7 +3103,7 @@ namespace Clearinet
             {
                 if (DialogResult.Yes == MessageBox.Show(CApp.UI, "Do you want to decode the response body before saving?", "Decode first?", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question))
                 {
-                    arrBody = HTTPParser.DecodeBodyFromHeaders(xc.ResponseHeaders, arrBody);
+                    arrBody = Parser.DecodeBodyFromHeaders(xc.ResponseHeaders, arrBody);
                 }
             }
             File.WriteAllBytes(sFilename, arrBody);
