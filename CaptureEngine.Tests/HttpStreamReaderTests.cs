@@ -10,8 +10,24 @@ using System.Threading.Tasks;
 namespace CaptureEngine.Tests
 {
     [TestClass]
+    [DoNotParallelize]
     public sealed class HttpStreamReaderTests
     {
+        private Clearinet.Extensions _previousExtensions;
+
+        [TestInitialize]
+        public void InitializeExtensions()
+        {
+            _previousExtensions = CApp.oExtensions;
+            CApp.oExtensions = new Clearinet.Extensions();
+        }
+
+        [TestCleanup]
+        public void RestoreExtensions()
+        {
+            CApp.oExtensions = _previousExtensions;
+        }
+
         [TestMethod]
         public async Task ReadRequestAsync_PreservesPipelinedRequestAndFramesBody()
         {

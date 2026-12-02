@@ -3,6 +3,7 @@ using Extensions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Runtime.ExceptionServices;
+using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -152,11 +153,34 @@ namespace CaptureEngine.Tests
         [DataRow("br")]
         [DataRow("deflate")]
         [DataRow("zstd")]
-        public void Compression_ReportsEncodingWithoutClaimingSavings(string encoding)
+        public void Compression_ReportsEncodingAndMeasuredRatio(string encoding)
         {
+            byte[] original = Encoding.UTF8.GetBytes(new string('x', 4096));
+            byte[] compressed;
+            switch (encoding)
+            {
+                case "gzip":
+                    compressed = Utilities.GzipCompress(original);
+                    break;
+                case "br":
+                    compressed = Utilities.BrotliCompress(original);
+                    break;
+                case "deflate":
+                    compressed = Utilities.ZLibDeflaterCompress(original);
+                    break;
+                case "zstd":
+                    compressed = Utilities.ZstdCompress(original);
+                    break;
+                default:
+                    throw new ArgumentException("Unsupported test encoding.", nameof(encoding));
+            }
             var headers = Response();
             headers.Add("Content-Encoding", encoding);
-            StringAssert.Contains(Describe(headers), "Compressed: " + encoding + ". Compression ratio is not inferred from headers.");
+            float percentage = 100f * compressed.Length / original.Length;
+
+            string description = Describe(headers, body: compressed);
+
+            StringAssert.Contains(description, $"Compression: using {encoding}. Compressed to {percentage:N2}% of original ({compressed.Length:N0}/{original.Length:N0})");
         }
 
         [TestMethod]
