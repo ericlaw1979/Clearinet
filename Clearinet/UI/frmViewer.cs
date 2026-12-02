@@ -24,12 +24,7 @@ namespace Clearinet
             InitializeComponent();
 
             // DeviceDpi requires .NET Framework 4.7+ (supported on 4.8.1) and PerMonitorV2 / System DPI awareness
-            ImageList exchangeIcons = ExchangeIconStrip.CreateImageList(
-                Properties.Resources.exchange_icons_320x16,
-                Properties.Resources.exchange_icons_480x24,
-                Properties.Resources.exchange_icons_640x32,
-                this.DeviceDpi
-            );
+            ImageList exchangeIcons = ExchangeIconStrip.CreateImageList(this.DeviceDpi);
 
             // Ensure the ImageList's native HIMAGELIST handle is disposed with the Form
             if (this.components == null)
@@ -1567,7 +1562,7 @@ namespace Clearinet
             };
             xc.ViewItem = lvi;
 
-            lvi.ImageIndex = ExchangeIconStrip.GetIconIndex(xc.RequestMethod, xc.responseCode, xc.MediaType, xc.state == ExchangeState.Aborted, xc.BitFlags.HasFlag(ExchangeFlags.IsWebSocketTunnel));
+            lvi.ImageIndex = (int)ExchangeIconStrip.GetIconIndex(xc);
             // Fill the built-in columns.
             lvi.SubItems.AddRange(
                 new string[]

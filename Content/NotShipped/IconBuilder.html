@@ -1,26 +1,22 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>16×16 Exchange Icon Strip Baker</title>
+<meta charset="utf-8" />
+<title>Clearinet Exchange Icon Strip Baker</title>
 <style>
   :root {
-    --bg: #f8fafc;
-    --surface: #ffffff;
-    --border: #cbd5e1;
-    --text: #0f172a;
-    --muted: #475569;
-    --list-light: #ffffff;
-    --list-dark: #1e1e1e;
-    --accent: #0d9488;
-    --zip-accent: #2563eb;
+    --bg: #181a1f;
+    --panel: #21252b;
+    --border: #333842;
+    --text: #e6e8ec;
+    --muted: #9da5b4;
+    --accent: #3b82f6;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
     padding: 20px;
-    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background: var(--bg);
     color: var(--text);
   }
@@ -30,230 +26,418 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 16px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
   }
-  h1 { font-size: 18px; margin: 0; }
-  .toolbar {
+  h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .controls {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: 8px;
   }
-  button, select, input[type="color"] {
-    font: inherit;
-    font-size: 13px;
-    padding: 6px 12px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: var(--surface);
+  button {
+    background: var(--panel);
     color: var(--text);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-size: 13px;
     cursor: pointer;
   }
+  button:hover { border-color: var(--accent); }
   button.primary {
     background: var(--accent);
-    color: #fff;
     border-color: var(--accent);
-    font-weight: 600;
-  }
-  button.zip {
-    background: var(--zip-accent);
     color: #fff;
-    border-color: var(--zip-accent);
     font-weight: 600;
   }
-  button.primary:hover, button.zip:hover { filter: brightness(1.06); }
-  button:hover:not(.primary):not(.zip) { background: #f1f5f9; }
-  label.inline {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    color: var(--muted);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    padding: 5px 10px;
-    border-radius: 6px;
-  }
-  .strip-preview-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 14px;
-    margin-bottom: 16px;
-  }
-  .strip-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 8px;
-    overflow-x: auto;
+  .strips {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
   }
   .strip-box {
-    padding: 8px 10px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    display: inline-flex;
-    align-items: center;
-  }
-  .strip-box.light { background: var(--list-light); }
-  .strip-box.dark { background: var(--list-dark); }
-  canvas.pixelated { image-rendering: pixelated; }
-
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-    gap: 12px;
-  }
-  .card {
-    background: var(--surface);
+    background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 12px;
-    display: flex;
-    flex-direction: column;
+  }
+  .strip-box h2 {
+    margin: 0 0 8px 0;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .preview-row {
+    padding: 10px;
+    border-radius: 6px;
+    overflow-x: auto;
+    margin-bottom: 8px;
+  }
+  .preview-row.light { background: #ffffff; border: 1px solid #d0d7de; }
+  .preview-row.dark  { background: #1e1e1e; border: 1px solid #3c3c3c; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
     gap: 10px;
   }
-  .card-top {
+  .card {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-  }
-  .card-title {
-    font-weight: 600;
-    font-size: 13px;
-  }
-  .card-idx {
-    font-family: Consolas, monospace;
-    font-size: 12px;
-    color: var(--muted);
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
   }
   .swatches {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
   }
   .swatch {
-    border-radius: 6px;
-    padding: 8px;
-    border: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-  }
-  .swatch.light { background: var(--list-light); color: #0f172a; }
-  .swatch.dark { background: var(--list-dark); color: #e2e8f0; border-color: #334155; }
-  .sizes {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .mock-row {
-    font-size: 12px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-    padding: 2px 4px;
-    border-radius: 3px;
-  }
-  .swatch.light .mock-row { background: #f8fafc; }
-  .swatch.dark .mock-row { background: #252526; }
-  details summary {
-    font-size: 12px;
-    color: var(--muted);
-    cursor: pointer;
-    user-select: none;
-  }
-  textarea {
-    width: 100%;
-    height: 92px;
-    margin-top: 6px;
-    font-family: Consolas, monospace;
-    font-size: 11px;
-    padding: 6px;
-    border: 1px solid var(--border);
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
     border-radius: 4px;
-    resize: vertical;
+  }
+  .swatch.light { background: #ffffff; border: 1px solid #d0d7de; }
+  .swatch.dark  { background: #1e1e1e; border: 1px solid #3c3c3c; }
+  .meta {
+    min-width: 0;
+  }
+  .meta .name {
+    font-size: 13px;
+    font-weight: 600;
+    font-family: Consolas, "Cascadia Code", monospace;
+  }
+  .meta .desc {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 </style>
 </head>
 <body>
-
 <header>
-  <div>
-    <h1>Exchange Icon Strip Baker (20 × 16px)</h1>
-    <div style="font-size:12px;color:var(--muted);">Full-bleed 16px SVGs → WinForms <code>ImageList.Images.AddStrip</code> PNGs + C# Helper</div>
-  </div>
-  <div class="toolbar">
-    <label class="inline" title="Leave unchecked for 32-bit transparent alpha PNGs. Check to pre-composite onto a solid color for 24-bit ImageLists.">
-      <input type="checkbox" id="opaqueToggle"> Opaque BG
-      <input type="color" id="opaqueColor" value="#ffffff" disabled>
-    </label>
-    <button onclick="downloadStrip(16)">16px PNG</button>
-    <button onclick="downloadStrip(24)">24px PNG</button>
-    <button onclick="downloadStrip(32)">32px PNG</button>
-    <button class="zip" onclick="downloadZipBundle()">Download ZIP Bundle (PNGs + .cs)</button>
+  <h1>Clearinet Exchange Icon Strip Baker (<span id="count">0</span> icons)</h1>
+  <div class="controls">
+    <button onclick="downloadPng(16)">PNG 16×16</button>
+    <button onclick="downloadPng(24)">PNG 24×24</button>
+    <button onclick="downloadPng(32)">PNG 32×32</button>
+    <button class="primary" onclick="downloadZip()">Download ZIP (PNGs + C# Helper)</button>
   </div>
 </header>
 
-<div class="strip-preview-card">
-  <div style="font-size:13px;font-weight:600;">Live Baked Strip Preview (1× / 2× Zoom)</div>
-  <div class="strip-row">
-    <div class="strip-box light" title="Light ListView background"><canvas id="stripLight16" width="320" height="16"></canvas></div>
-    <div class="strip-box dark" title="Dark ListView background"><canvas id="stripDark16" width="320" height="16"></canvas></div>
-  </div>
-  <div class="strip-row">
-    <div class="strip-box light" title="2x pixel-zoomed light preview"><canvas id="stripLight32" class="pixelated" width="640" height="32"></canvas></div>
-    <div class="strip-box dark" title="2x pixel-zoomed dark preview"><canvas id="stripDark32" class="pixelated" width="640" height="32"></canvas></div>
+<div class="strips">
+  <div class="strip-box">
+    <h2>Light Theme Strip Preview (1× / 16px)</h2>
+    <div class="preview-row light"><canvas id="stripLight"></canvas></div>
+    <h2>Dark Theme Strip Preview (1× / 16px)</h2>
+    <div class="preview-row dark"><canvas id="stripDark"></canvas></div>
   </div>
 </div>
 
-<div class="grid" id="iconGrid"></div>
+<div class="grid" id="grid"></div>
 
 <script>
 const ICONS = [
-  { name: "Generic", sample: "GET /robots.txt", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M3 1.5h6.5L13 5v9.5H3z" fill="#64748B" fill-opacity="0.18" stroke="#64748B" stroke-width="1.5" stroke-linejoin="round"/><path d="M9.5 1.5V5H13" fill="none" stroke="#64748B" stroke-width="1.5" stroke-linejoin="round"/></svg>` },
-  { name: "Connect", sample: "CONNECT api.example.com:443", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M2 5.5h11.5M10.5 2.5l3 3-3 3M14 10.5H2.5M5.5 7.5l-3 3 3 3" fill="none" stroke="#64748B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
-  { name: "Html", sample: "GET /index.html", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M5 4.5 1.5 8 5 11.5M11 4.5 14.5 8 11 11.5M9.5 3l-3 10" fill="none" stroke="#EA580C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
-  { name: "Json", sample: "GET /v1/users.json", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M5.5 2.5C3.8 2.5 3.5 3.3 3.5 4.8v1.7c0 .9-.7 1.5-1.5 1.5.8 0 1.5.6 1.5 1.5v1.7c0 1.5.3 2.3 2 2.3M10.5 2.5c1.7 0 2 .8 2 2.3v1.7c0 .9.7 1.5 1.5 1.5-.8 0-1.5.6-1.5 1.5v1.7c0 1.5-.3 2.3-2 2.3" fill="none" stroke="#D97706" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
-  { name: "Xml", sample: "GET /feed.xml", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M6 4.5 2.5 8 6 11.5M10 4.5 13.5 8 10 11.5" fill="none" stroke="#4F46E5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
-  { name: "JavaScript", sample: "GET /app.bundle.js", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M6.2 3.5v6.8c0 1.3-.8 2.2-2.1 2.2-.8 0-1.5-.3-2-.8M13.5 4.8c-.5-.7-1.2-1.1-2.1-1.1-1.2 0-2 .7-2 1.7 0 2.3 4.2 1.5 4.2 4.1 0 1.3-1 2.2-2.4 2.2-1 0-1.9-.4-2.5-1" fill="none" stroke="#15803D" stroke-width="1.8" stroke-linecap="round"/></svg>` },
-  { name: "Css", sample: "GET /theme.css", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h7.5M2.5 12h11" fill="none" stroke="#7E22CE" stroke-width="1.8" stroke-linecap="round"/></svg>` },
-  { name: "Image", sample: "GET /hero.webp", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><circle cx="4.5" cy="4.5" r="1.6" fill="#374151"/><path d="M1.5 13 6 7.5l3.5 3.5 2.5-2.5 2.5 4.5z" fill="#374151" fill-opacity="0.28" stroke="#374151" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
-  { name: "Media", sample: "GET /stream.m3u8", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><polygon points="3.5,2 13.5,8 3.5,14" fill="#9333EA" fill-opacity="0.25" stroke="#9333EA" stroke-width="1.6" stroke-linejoin="round"/></svg>` },
-  { name: "Font", sample: "GET /inter.woff2", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M2.5 3.5h11M8 3.5v9.5M5 13h6" fill="none" stroke="#E11D48" stroke-width="1.8" stroke-linecap="round"/></svg>` },
-  { name: "WebSocket", sample: "101 wss://live", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M9.5 1.5 4 9h4.5l-2 5.5L12 7H7.5z" fill="#0891B2" fill-opacity="0.22" stroke="#0891B2" stroke-width="1.4" stroke-linejoin="round"/></svg>` },
-  { name: "Grpc", sample: "POST /Telemetry/Push", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><polygon points="8,1.5 13.5,4.7 13.5,11.3 8,14.5 2.5,11.3 2.5,4.7" fill="#2563EB" fill-opacity="0.16" stroke="#2563EB" stroke-width="1.5" stroke-linejoin="round"/><path d="M2.8 4.9 8 8l5.2-3.1M8 8v6.2" fill="none" stroke="#2563EB" stroke-width="1.3"/></svg>` },
-  { name: "Redirect", sample: "302 /login -> /sso", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M4 12.5V8a3.5 3.5 0 0 1 3.5-3.5H13" fill="none" stroke="#7C3AED" stroke-width="1.7" stroke-linecap="round"/><path d="M10 2l3.5 2.5L10 7" fill="none" stroke="#7C3AED" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
-  { name: "Cached", sample: "304 Not Modified", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#059669" fill-opacity="0.16" stroke="#059669" stroke-width="1.5"/><path d="M5.2 8.2 7.2 10.2 11 6" fill="none" stroke="#059669" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
-  { name: "PostForm", sample: "POST /graphql", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M2 3.5h12L8.5 13 7 8.5 2 3.5z" fill="#0369A1" fill-opacity="0.18" stroke="#0369A1" stroke-width="1.5" stroke-linejoin="round"/><path d="M7 8.5 14 3.5" fill="none" stroke="#0369A1" stroke-width="1.3"/></svg>` },
-  { name: "Auth", sample: "401 Unauthorized", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><rect x="3" y="7.5" width="10" height="6.5" rx="1.5" fill="#B45309" fill-opacity="0.2" stroke="#B45309" stroke-width="1.5"/><path d="M5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5" fill="none" stroke="#B45309" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="10.7" r="1" fill="#B45309"/></svg>` },
-  { name: "NotFound", sample: "404 /missing.js", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#F97316" fill-opacity="0.18" stroke="#F97316" stroke-width="1.5"/><path d="M6.5 6.2a1.6 1.6 0 0 1 3 .7c0 1-1.5 1.3-1.5 2.2" fill="none" stroke="#F97316" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.5" r="0.9" fill="#F97316"/></svg>` },
-  { name: "ServerError", sample: "502 Bad Gateway", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><polygon points="8,1.8 14.5,13.5 1.5,13.5" fill="#DC2626" fill-opacity="0.2" stroke="#DC2626" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6v3.5" fill="none" stroke="#DC2626" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.6" r="0.9" fill="#DC2626"/></svg>` },
-  { name: "Aborted", sample: "ERR_CONNECTION_RESET", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#991B1B" fill-opacity="0.16" stroke="#991B1B" stroke-width="1.5"/><path d="M5.5 5.5 10.5 10.5M10.5 5.5 5.5 10.5" fill="none" stroke="#991B1B" stroke-width="1.6" stroke-linecap="round"/></svg>` },
-  { name: "Binary", sample: "GET /module.wasm", svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M8 2v8M5 7.5 8 10.5l3-3M3 13h10" fill="none" stroke="#475569" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>` }
+  {
+    name: "Request",
+    desc: "Request being sent to server",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <path d="M8 1.5L14 7.5H10.5V14.5H5.5V7.5H2Z" fill="#1D4ED8"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "Response",
+    desc: "Response being downloaded",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <path d="M8 14.5L2 8.5H5.5V1.5H10.5V8.5H14Z" fill="#2E7D32"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "PausedRequest",
+    desc: "Request paused at breakpoint",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <rect x="1.75" y="1.75" width="12.5" height="12.5" rx="1.5" fill="none" stroke="#DC2626" stroke-width="2"/>',
+      '  <path d="M8 3.5L12 7.5H9.75V12.5H6.25V7.5H4Z" fill="#1D4ED8"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "PausedResponse",
+    desc: "Response paused at breakpoint",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <rect x="1.75" y="1.75" width="12.5" height="12.5" rx="1.5" fill="none" stroke="#DC2626" stroke-width="2"/>',
+      '  <path d="M8 12.5L4 8.5H6.25V3.5H9.75V8.5H12Z" fill="#2E7D32"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "HeadOptions204",
+    desc: "HEAD, OPTIONS, or HTTP/204 no body",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <rect x="2" y="2" width="12" height="12" fill="none" stroke="#64748B" stroke-width="1.2" stroke-dasharray="1.5 1.5"/>',
+      '  <circle cx="8" cy="5.1" r="1.05" fill="#1D4ED8"/>',
+      '  <path d="M6.6 7.1H8.8V11.2H9.8V12.3H6.2V11.2H7.2V8.2H6.6Z" fill="#1D4ED8"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "Post",
+    desc: "POST request sending data",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <path d="M1.5 1.5H8L10.5 4V14.5H1.5Z" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2"/>',
+      '  <path d="M7.5 1.5V4.5H10.5" fill="none" stroke="#64748B" stroke-width="1.1"/>',
+      '  <path d="M3.5 6.2H8.5M3.5 8.5H8.5M3.5 10.8H7.5" stroke="#64748B" stroke-width="1.15" stroke-linecap="round"/>',
+      '  <path d="M6.5 8.8H11.5V6.6L15.3 9.9L11.5 13.2V11H6.5Z" fill="#2E7D32"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "Connect",
+    desc: "HTTPS CONNECT tunnel",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <path d="M14.5 5.25L10 1.5V3.75H1.5V6.75H10V9Z" fill="#6B7280"/>',
+      '  <path d="M1.5 10.75L6 14.5V12.25H14.5V9.25H6V7Z" fill="#6B7280"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "RpcTunnel",
+    desc: "RPC-over-HTTP tunnel",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <path d="M1.5 5.25L6 1.5V3.75H14.5V6.75H6V9Z" fill="#2E7D32"/>',
+      '  <path d="M14.5 10.75L10 14.5V12.25H1.5V9.25H10V7Z" fill="#1D4ED8"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "WebSocket",
+    desc: "WebSocket connection",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <path d="M1.5 1.5H14.5V10.5H12V12.5H10V13.8H6V12.5H4V10.5H1.5Z" fill="#71717A" stroke="#52525B" stroke-width="1.2" stroke-linejoin="round"/>',
+      '  <path d="M3.2 2.2V3.8M5.1 2.2V3.8M7 2.2V3.8M9 2.2V3.8M10.9 2.2V3.8M12.8 2.2V3.8" stroke="#FACC15" stroke-width="1.15"/>',
+      '  <path d="M3.1 5.2V9.3L4.9 7.3L6.7 9.3V5.2" fill="none" stroke="#FFFFFF" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>',
+      '  <path d="M12.6 5.6C12.1 5.1 9.8 5.1 9.8 6.2C9.8 7.3 12.7 7.2 12.7 8.4C12.7 9.5 10.3 9.6 9.5 8.9" fill="none" stroke="#FFFFFF" stroke-width="1.45" stroke-linecap="round"/>',
+      '  <rect x="1.2" y="13" width="2.8" height="2.2" fill="#16A34A"/>',
+      '  <rect x="12" y="13" width="2.8" height="2.2" fill="#F97316"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "Html",
+    desc: "HTML document",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <path d="M6.2 3.5L1.75 8L6.2 12.5" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+      '  <path d="M9.8 3.5L14.25 8L9.8 12.5" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "Image",
+    desc: "Image media",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <rect x="1.5" y="2.25" width="13" height="11.5" rx="1.5" fill="#E5E7EB" stroke="#4B5563" stroke-width="1.3"/>',
+      '  <circle cx="5.2" cy="5.7" r="1.4" fill="#6B7280"/>',
+      '  <path d="M2.5 12.5L6.2 8.2L8.9 11L11.2 8.6L13.5 12.5Z" fill="#374151"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "JavaScript",
+    desc: "JavaScript source",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <path d="M3.2 2H11.5L13.8 4.3V14H3.2Z" fill="#F0FDF4" stroke="#166534" stroke-width="1.25"/>',
+      '  <path d="M11 2V4.8H13.8" fill="none" stroke="#166534" stroke-width="1.1"/>',
+      '  <path d="M7.2 7.2V10.8C7.2 11.7 6.6 12.2 5.7 12.2C5.1 12.2 4.7 11.9 4.5 11.4" fill="none" stroke="#15803D" stroke-width="1.45" stroke-linecap="round"/>',
+      '  <path d="M11.7 7.8C11.2 7.2 9.4 7.2 9.4 8.3C9.4 9.3 11.8 9.2 11.8 10.6C11.8 11.8 9.9 12 9.1 11.2" fill="none" stroke="#15803D" stroke-width="1.45" stroke-linecap="round"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "Css",
+    desc: "Cascading Style Sheet",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <path d="M4.2 6.2C2.4 6.2 2.4 9.8 4.2 9.8" fill="none" stroke="#7E22CE" stroke-width="1.55" stroke-linecap="round"/>',
+      '  <path d="M7.6 6.4C6.2 6.0 5.9 7.6 7.1 8.0C8.3 8.4 7.9 10.0 6.3 9.6" fill="none" stroke="#7E22CE" stroke-width="1.45" stroke-linecap="round"/>',
+      '  <path d="M10.7 6.4C9.3 6.0 9.0 7.6 10.2 8.0C11.4 8.4 11.0 10.0 9.4 9.6" fill="none" stroke="#7E22CE" stroke-width="1.45" stroke-linecap="round"/>',
+      '  <path d="M14.3 2.75C13.1 2.75 13.0 3.7 13.0 5.2C13.0 6.8 12.8 7.6 11.9 8C12.8 8.4 13.0 9.2 13.0 10.8C13.0 12.3 13.1 13.25 14.3 13.25" fill="none" stroke="#2563EB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "Xml",
+    desc: "XML document",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <path d="M3 1.5H10.5L13.5 4.5V14.5H3Z" fill="#F8FAFC" stroke="#475569" stroke-width="1.25"/>',
+      '  <path d="M10 1.5V5H13.5" fill="none" stroke="#475569" stroke-width="1.1"/>',
+      '  <path d="M6.2 7.2L4.2 9.2L6.2 11.2" fill="none" stroke="#2563EB" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>',
+      '  <path d="M10.3 7.2L12.3 9.2L10.3 11.2" fill="none" stroke="#2563EB" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>',
+      '  <path d="M7.3 8.1L9.2 10.3M9.2 8.1L7.3 10.3" stroke="#00BFFF" stroke-width="1.35" stroke-linecap="round"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "Json",
+    desc: "JSON payload",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <path d="M3.5 2.25C2.3 2.25 2.2 3.3 2.2 5.1C2.2 6.7 2.0 7.6 1.1 8C2.0 8.4 2.2 9.3 2.2 10.9C2.2 12.7 2.3 13.75 3.5 13.75" fill="none" stroke="#2563EB" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>',
+      '  <path d="M12.5 2.25C13.7 2.25 13.8 3.3 13.8 5.1C13.8 6.7 14.0 7.6 14.9 8C14.0 8.4 13.8 9.3 13.8 10.9C13.8 12.7 13.7 13.75 12.5 13.75" fill="none" stroke="#2563EB" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>',
+      '  <path d="M6.3 3.7V6.3C6.3 7.0 5.8 7.3 5.1 7.3" fill="none" stroke="#00BFFF" stroke-width="1.35" stroke-linecap="round"/>',
+      '  <path d="M10.7 4.2C10.2 3.7 8.7 3.7 8.7 4.6C8.7 5.4 10.8 5.4 10.8 6.4C10.8 7.3 9.2 7.4 8.5 6.8" fill="none" stroke="#00BFFF" stroke-width="1.35" stroke-linecap="round"/>',
+      '  <circle cx="6" cy="10.7" r="1.55" fill="none" stroke="#00BFFF" stroke-width="1.3"/>',
+      '  <path d="M8.8 12.2V9.3L11.1 12.2V9.3" fill="none" stroke="#00BFFF" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "Audio",
+    desc: "Audio stream or file",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <path d="M6.2 11.2V3.6L13.2 2.2V9.8" fill="none" stroke="#2563EB" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>',
+      '  <path d="M6.2 5.4L13.2 4" stroke="#2563EB" stroke-width="1.65"/>',
+      '  <ellipse cx="4.5" cy="11.7" rx="2.3" ry="1.8" transform="rotate(-18 4.5 11.7)" fill="#2563EB"/>',
+      '  <ellipse cx="11.5" cy="10.3" rx="2.3" ry="1.8" transform="rotate(-18 11.5 10.3)" fill="#2563EB"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "Video",
+    desc: "Video stream or file",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <rect x="2" y="6.2" width="12" height="7.8" rx="1" fill="#374151"/>',
+      '  <path d="M2 6.2L13.6 3.5L13.1 1.6L1.5 4.3Z" fill="#4B5563"/>',
+      '  <path d="M4.2 3.7L5.5 5.4M7.6 2.9L8.9 4.6M11 2.1L12.3 3.8" stroke="#F9FAFB" stroke-width="1.3"/>',
+      '  <path d="M3.5 8.5H12.5M3.5 11H10" stroke="#9CA3AF" stroke-width="1.1"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "Font",
+    desc: "Web font resource",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <path d="M2.5 1.5H10.5L13.5 4.5V14.5H2.5Z" fill="#2563EB"/>',
+      '  <path d="M10.2 1.5V4.8H13.5" fill="#93C5FD"/>',
+      '  <path d="M5.2 12.2L8 5.2L10.8 12.2M6.1 10.1H9.9" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "Generic",
+    desc: "Other Content-Type",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <path d="M3 1.5H10.5L13.5 4.5V14.5H3Z" fill="#F8FAFC" stroke="#64748B" stroke-width="1.3"/>',
+      '  <path d="M10 1.5V5H13.5" fill="none" stroke="#64748B" stroke-width="1.1"/>',
+      '  <path d="M5.2 7.5H11.3M5.2 9.8H11.3M5.2 12.1H9.2" stroke="#64748B" stroke-width="1.25" stroke-linecap="round"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "Redirect",
+    desc: "HTTP/3xx redirect",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <rect x="2" y="2" width="12" height="12" rx="1.5" fill="#F1F5F9" stroke="#64748B" stroke-width="1.3"/>',
+      '  <path d="M5.2 3.8V9.8H10.6" fill="none" stroke="#475569" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>',
+      '  <path d="M8.6 7.5L11.2 9.8L8.6 12.1" fill="none" stroke="#475569" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "AuthDenied",
+    desc: "HTTP/401, 407, or 403",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <circle cx="8" cy="4.4" r="2.9" fill="#FBBF24"/>',
+      '  <circle cx="8" cy="3.7" r="0.85" fill="#FFFFFF"/>',
+      '  <path d="M8 7.3V14.3H10.6M8 11.4H10.2" fill="none" stroke="#FBBF24" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "Aborted",
+    desc: "Aborted by client, proxy, or server",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <circle cx="8" cy="8" r="6" fill="none" stroke="#DC2626" stroke-width="2.1"/>',
+      '  <path d="M3.9 3.9L12.1 12.1" stroke="#DC2626" stroke-width="2.1" stroke-linecap="round"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "Partial206",
+    desc: "HTTP/206 partial Range response",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <rect x="2.5" y="1.5" width="11" height="12.5" fill="none" stroke="#64748B" stroke-width="1.2" stroke-dasharray="1.5 1.5"/>',
+      '  <rect x="2.5" y="7.8" width="11" height="3.2" fill="#2563EB"/>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "NotModified304",
+    desc: "HTTP/304 cached response fresh",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <g transform="rotate(-14 8 8)">',
+      '    <path d="M2.5 2H11.5L13.5 4V14H2.5Z" fill="#475569" stroke="#1E293B" stroke-width="1.1" stroke-linejoin="round"/>',
+      '    <rect x="4.8" y="2.2" width="5.4" height="3.6" fill="#CBD5E1"/>',
+      '    <rect x="7.8" y="2.7" width="1.4" height="2.4" fill="#475569"/>',
+      '    <rect x="4.2" y="7.5" width="7.6" height="5.5" rx="0.6" fill="#F8FAFC"/>',
+      '    <path d="M5.4 9.3H10.6M5.4 11.1H10.6" stroke="#94A3B8" stroke-width="0.9"/>',
+      '  </g>',
+      '</svg>'
+    ].join('\n')
+  },
+  {
+    name: "Unlocked",
+    desc: "Unlocked for post-session edit",
+    svg: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">',
+      '  <path d="M2.5 2H10.5V14H2.5Z" fill="#F8FAFC" stroke="#64748B" stroke-width="1.25"/>',
+      '  <path d="M13.8 4.2L15.1 5.5L9.2 11.4L7.4 11.9L7.9 10.1Z" fill="#F59E0B" stroke="#92400E" stroke-width="1.05" stroke-linejoin="round"/>',
+      '</svg>'
+    ].join('\n')
+  }
 ];
 
-const opaqueToggle = document.getElementById("opaqueToggle");
-const opaqueColor = document.getElementById("opaqueColor");
-opaqueToggle.addEventListener("change", () => {
-  opaqueColor.disabled = !opaqueToggle.checked;
-});
+document.getElementById("count").textContent = ICONS.length;
 
-function svgToImage(svgText, size) {
+function svgToImage(svgText) {
   return new Promise((resolve, reject) => {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(svgText, "image/svg+xml");
-    const svgEl = doc.documentElement;
-    if (svgEl.querySelector("parsererror")) {
-      reject(new Error("Invalid SVG"));
-      return;
-    }
-    svgEl.setAttribute("width", String(size));
-    svgEl.setAttribute("height", String(size));
-    const serialized = new XMLSerializer().serializeToString(svgEl);
-    const blob = new Blob([serialized], { type: "image/svg+xml;charset=utf-8" });
+    const blob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const img = new Image();
     img.onload = () => {
@@ -268,36 +452,56 @@ function svgToImage(svgText, size) {
   });
 }
 
-async function renderStripToCanvas(canvas, iconSize, bgColor = null) {
-  canvas.width = ICONS.length * iconSize;
-  canvas.height = iconSize;
+async function renderStripToCanvas(canvas, size) {
+  canvas.width = ICONS.length * size;
+  canvas.height = size;
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (bgColor) {
-    ctx.fillStyle = bgColor;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-  }
-  for (let i = 0; i < ICONS.length; i++) {
-    try {
-      const img = await svgToImage(ICONS[i].svg, iconSize);
-      ctx.drawImage(img, i * iconSize, 0, iconSize, iconSize);
-    } catch (_) {}
+  const imgs = await Promise.all(ICONS.map(i => svgToImage(i.svg)));
+  imgs.forEach((img, idx) => {
+    ctx.drawImage(img, idx * size, 0, size, size);
+  });
+  return canvas;
+}
+
+async function init() {
+  await renderStripToCanvas(document.getElementById("stripLight"), 16);
+  await renderStripToCanvas(document.getElementById("stripDark"), 16);
+
+  const grid = document.getElementById("grid");
+  for (const icon of ICONS) {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="swatches">
+        <div class="swatch light">${icon.svg}</div>
+        <div class="swatch dark">${icon.svg}</div>
+      </div>
+      <div class="meta">
+        <div class="name">${icon.name}</div>
+        <div class="desc" title="${icon.desc}">${icon.desc}</div>
+      </div>
+    `;
+    grid.appendChild(card);
   }
 }
 
-async function getStripPngBytes(iconSize, bgColor = null) {
-  const offscreen = document.createElement("canvas");
-  await renderStripToCanvas(offscreen, iconSize, bgColor);
-  const blob = await new Promise(resolve => offscreen.toBlob(resolve, "image/png"));
+async function getPngBytes(size) {
+  const c = document.createElement("canvas");
+  await renderStripToCanvas(c, size);
+  const blob = await new Promise(res => c.toBlob(res, "image/png"));
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-function generateCSharpHelper(bgColor = null) {
-  const enumEntries = ICONS.map((item, idx) => `        ${item.name} = ${idx}`).join(",\r\n");
-  const colorDepth = bgColor ? "ColorDepth.Depth24Bit" : "ColorDepth.Depth32Bit";
-  const count = ICONS.length;
+async function downloadPng(size) {
+  const bytes = await getPngBytes(size);
+  triggerDownload(new Blob([bytes], { type: "image/png" }), `ExchangeIcons_${size}.png`);
+}
 
+function buildCSharpHelper() {
+  const enumEntries = ICONS.map((icon, idx) => `        ${icon.name} = ${idx},`).join("\n");
   return `using System;
+using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -310,163 +514,169 @@ ${enumEntries}
 
     public static class ExchangeIconStrip
     {
-        /// <summary>
-        /// Creates a DPI-appropriate WinForms ImageList from the pre-baked ${count}-icon sprite strips.
-        /// </summary>
-        public static ImageList CreateImageList(Image strip16, Image strip24, Image strip32, int deviceDpi)
+        public static ImageList CreateImageList(int deviceDpi, IContainer container = null)
         {
             int size;
-            Image strip;
-            if (deviceDpi >= 168 && strip32 != null)
+            Bitmap strip;
+
+            if (deviceDpi >= 168) // >= 175%
             {
                 size = 32;
-                strip = strip32;
+                strip = Properties.Resources.ExchangeIcons_32;
             }
-            else if (deviceDpi >= 120 && strip24 != null)
+            else if (deviceDpi >= 120) // >= 125%
             {
                 size = 24;
-                strip = strip24;
+                strip = Properties.Resources.ExchangeIcons_24;
             }
             else
             {
                 size = 16;
-                strip = strip16;
+                strip = Properties.Resources.ExchangeIcons_16;
             }
 
-            var imageList = new ImageList
+            using (strip)
             {
-                ImageSize = new Size(size, size),
-                ColorDepth = ${colorDepth}
-            };
-
-            // ColorDepth and ImageSize MUST be assigned before calling AddStrip.
-            imageList.Images.AddStrip(strip);
-            return imageList;
+                var imageList = container != null ? new ImageList(container) : new ImageList();
+                imageList.ColorDepth = ColorDepth.Depth32Bit;
+                imageList.ImageSize = new Size(size, size);
+                imageList.Images.AddStrip(strip);
+                return imageList;
+            }
         }
 
-        /// <summary>
-        /// Maps an HTTP exchange's method, status code, and Content-Type to its ImageIndex.
-        /// </summary>
-        public static int GetIconIndex(string method, int statusCode, string contentType, bool isAborted = false, bool isWebSocket = false)
+        public static ExchangeIcon GetIconIndex(Exchange xc)
         {
+            if (xc == null)
+                return ExchangeIcon.Generic;
+
+            ExchangeState state = xc.state;
+            if (state == ExchangeState.Aborted)
+                return ExchangeIcon.Aborted;
+            if (state == ExchangeState.HandTamperRequest)
+                return ExchangeIcon.PausedRequest;
+            if (state == ExchangeState.HandTamperResponse)
+                return ExchangeIcon.PausedResponse;
+            if (state >= ExchangeState.Created && state <= ExchangeState.SendingRequest)
+                return ExchangeIcon.Request;
+            if (state >= ExchangeState.ReadingResponseHeaders && state <= ExchangeState.SendingResponse)
+                return ExchangeIcon.Response;
+
+            int statusCode = xc.responseCode;
+            string method = xc.RequestMethod;
+
+            if (xc.BitFlags.HasFlag(ExchangeFlags.IsWebSocketTunnel) || statusCode == 101)
+                return ExchangeIcon.WebSocket;
+            if (xc.BitFlags.HasFlag(ExchangeFlags.IsRPCTunnel))
+                return ExchangeIcon.RpcTunnel;
             if (string.Equals(method, "CONNECT", StringComparison.OrdinalIgnoreCase))
-                return (int)ExchangeIcon.Connect;
-
-            if (isAborted)
-                return (int)ExchangeIcon.Aborted;
-
-            if (isWebSocket || statusCode == 101)
-                return (int)ExchangeIcon.WebSocket;
-
-            if (statusCode >= 500)
-                return (int)ExchangeIcon.ServerError;
-
-            if (statusCode == 401 || statusCode == 403 || statusCode == 407)
-                return (int)ExchangeIcon.Auth;
-
-            if (statusCode == 404 || statusCode == 410)
-                return (int)ExchangeIcon.NotFound;
+                return ExchangeIcon.Connect;
 
             if (statusCode == 304)
-                return (int)ExchangeIcon.Cached;
-
+                return ExchangeIcon.NotModified304;
+            if (statusCode == 206)
+                return ExchangeIcon.Partial206;
+            if (statusCode == 401 || statusCode == 403 || statusCode == 407)
+                return ExchangeIcon.AuthDenied;
             if (statusCode >= 300 && statusCode < 400)
-                return (int)ExchangeIcon.Redirect;
+                return ExchangeIcon.Redirect;
+            if (statusCode == 204 ||
+                string.Equals(method, "HEAD", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(method, "OPTIONS", StringComparison.OrdinalIgnoreCase))
+                return ExchangeIcon.HeadOptions204;
 
+            if (xc.oFlags?.ContainsKey("X-Unlocked") == true)
+                return ExchangeIcon.Unlocked;
+
+            string contentType = xc.MediaType;
             if (!string.IsNullOrEmpty(contentType))
             {
-                string ct = contentType.ToLowerInvariant();
-                if (ct.Contains("html")) return (int)ExchangeIcon.Html;
-                if (ct.Contains("json")) return (int)ExchangeIcon.Json;
-                if (ct.Contains("xml")) return (int)ExchangeIcon.Xml;
-                if (ct.Contains("javascript") || ct.Contains("ecmascript") || ct.Contains("typescript")) return (int)ExchangeIcon.JavaScript;
-                if (ct.Contains("css")) return (int)ExchangeIcon.Css;
-                if (ct.StartsWith("image/")) return (int)ExchangeIcon.Image;
-                if (ct.StartsWith("audio/") || ct.StartsWith("video/")) return (int)ExchangeIcon.Media;
-                if (ct.StartsWith("font/") || ct.Contains("woff") || ct.Contains("ttf") || ct.Contains("opentype")) return (int)ExchangeIcon.Font;
-                if (ct.Contains("grpc") || ct.Contains("protobuf")) return (int)ExchangeIcon.Grpc;
-                if (ct.Contains("octet-stream") || ct.Contains("zip") || ct.Contains("wasm") || ct.Contains("pdf")) return (int)ExchangeIcon.Binary;
+                if (contentType.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) ||
+                    contentType.StartsWith("application/xhtml", StringComparison.OrdinalIgnoreCase))
+                    return ExchangeIcon.Html;
+                if (contentType.StartsWith("text/css", StringComparison.OrdinalIgnoreCase))
+                    return ExchangeIcon.Css;
+                if (contentType.IndexOf("javascript", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    contentType.IndexOf("ecmascript", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return ExchangeIcon.JavaScript;
+                if (contentType.IndexOf("json", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return ExchangeIcon.Json;
+                if (contentType.IndexOf("xml", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return ExchangeIcon.Xml;
+                if (contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                    return ExchangeIcon.Image;
+                if (contentType.StartsWith("audio/", StringComparison.OrdinalIgnoreCase))
+                    return ExchangeIcon.Audio;
+                if (contentType.StartsWith("video/", StringComparison.OrdinalIgnoreCase))
+                    return ExchangeIcon.Video;
+                if (contentType.StartsWith("font/", StringComparison.OrdinalIgnoreCase) ||
+                    contentType.IndexOf("font-", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    contentType.IndexOf("woff", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return ExchangeIcon.Font;
             }
 
-            if (string.Equals(method, "POST", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(method, "PUT", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(method, "PATCH", StringComparison.OrdinalIgnoreCase))
-            {
-                return (int)ExchangeIcon.PostForm;
-            }
+            if (string.Equals(method, "POST", StringComparison.OrdinalIgnoreCase))
+                return ExchangeIcon.Post;
 
-            return (int)ExchangeIcon.Generic;
+            return ExchangeIcon.Generic;
         }
     }
 }
 `;
 }
 
-// Minimal zero-dependency Store-mode ZIP builder with IEEE 802.3 CRC-32
-const CRC_TABLE = (() => {
-  const table = new Uint32Array(256);
-  for (let i = 0; i < 256; i++) {
-    let c = i;
-    for (let k = 0; k < 8; k++) {
-      c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-    }
-    table[i] = c >>> 0;
-  }
-  return table;
-})();
-
-function crc32(bytes) {
-  let crc = 0xFFFFFFFF;
-  for (let i = 0; i < bytes.length; i++) {
-    crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
-  }
-  return (crc ^ 0xFFFFFFFF) >>> 0;
-}
-
+// Minimal store-mode ZIP writer (zero external dependencies)
 function buildZip(files) {
-  const encoder = new TextEncoder();
-  const now = new Date();
-  const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
-  const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+  const crcTable = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    crcTable[n] = c;
+  }
+  const crc32 = (buf) => {
+    let crc = 0xffffffff;
+    for (let i = 0; i < buf.length; i++) crc = crcTable[(crc ^ buf[i]) & 0xff] ^ (crc >>> 8);
+    return (crc ^ 0xffffffff) >>> 0;
+  };
 
-  const localChunks = [];
-  const centralChunks = [];
+  const encoder = new TextEncoder();
+  const localParts = [];
+  const centralParts = [];
   let offset = 0;
 
   for (const file of files) {
     const nameBytes = encoder.encode(file.name);
-    const dataBytes = file.data instanceof Uint8Array ? file.data : encoder.encode(file.data);
-    const checksum = crc32(dataBytes);
+    const data = file.data;
+    const crc = crc32(data);
 
-    const localHeader = new Uint8Array(30 + nameBytes.length);
-    const lv = new DataView(localHeader.buffer);
+    const localHeader = new ArrayBuffer(30);
+    const lv = new DataView(localHeader);
     lv.setUint32(0, 0x04034b50, true);
     lv.setUint16(4, 20, true);
-    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(6, 0, true);
     lv.setUint16(8, 0, true);
-    lv.setUint16(10, dosTime, true);
-    lv.setUint16(12, dosDate, true);
-    lv.setUint32(14, checksum, true);
-    lv.setUint32(18, dataBytes.length, true);
-    lv.setUint32(22, dataBytes.length, true);
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 0, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, data.length, true);
+    lv.setUint32(22, data.length, true);
     lv.setUint16(26, nameBytes.length, true);
     lv.setUint16(28, 0, true);
-    localHeader.set(nameBytes, 30);
 
-    localChunks.push(localHeader, dataBytes);
+    localParts.push(new Uint8Array(localHeader), nameBytes, data);
 
-    const centralHeader = new Uint8Array(46 + nameBytes.length);
-    const cv = new DataView(centralHeader.buffer);
+    const centralHeader = new ArrayBuffer(46);
+    const cv = new DataView(centralHeader);
     cv.setUint32(0, 0x02014b50, true);
     cv.setUint16(4, 20, true);
     cv.setUint16(6, 20, true);
-    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(8, 0, true);
     cv.setUint16(10, 0, true);
-    cv.setUint16(12, dosTime, true);
-    cv.setUint16(14, dosDate, true);
-    cv.setUint32(16, checksum, true);
-    cv.setUint32(20, dataBytes.length, true);
-    cv.setUint32(24, dataBytes.length, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true);
+    cv.setUint32(24, data.length, true);
     cv.setUint16(28, nameBytes.length, true);
     cv.setUint16(30, 0, true);
     cv.setUint16(32, 0, true);
@@ -474,15 +684,14 @@ function buildZip(files) {
     cv.setUint16(36, 0, true);
     cv.setUint32(38, 0, true);
     cv.setUint32(42, offset, true);
-    centralHeader.set(nameBytes, 46);
 
-    centralChunks.push(centralHeader);
-    offset += localHeader.length + dataBytes.length;
+    centralParts.push(new Uint8Array(centralHeader), nameBytes);
+    offset += 30 + nameBytes.length + data.length;
   }
 
-  const centralSize = centralChunks.reduce((sum, c) => sum + c.length, 0);
-  const eocd = new Uint8Array(22);
-  const ev = new DataView(eocd.buffer);
+  const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+  const eocd = new ArrayBuffer(22);
+  const ev = new DataView(eocd);
   ev.setUint32(0, 0x06054b50, true);
   ev.setUint16(4, 0, true);
   ev.setUint16(6, 0, true);
@@ -492,130 +701,37 @@ function buildZip(files) {
   ev.setUint32(16, offset, true);
   ev.setUint16(20, 0, true);
 
-  return new Blob([...localChunks, ...centralChunks, eocd], { type: "application/zip" });
+  return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: "application/zip" });
 }
 
-function triggerDownload(blob, filename) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-}
-
-async function downloadStrip(iconSize) {
-  const bg = opaqueToggle.checked ? opaqueColor.value : null;
-  const pngBytes = await getStripPngBytes(iconSize, bg);
-  const suffix = bg ? `_opaque_${bg.slice(1)}` : "";
-  triggerDownload(
-    new Blob([pngBytes], { type: "image/png" }),
-    `exchange_icons_${ICONS.length * iconSize}x${iconSize}${suffix}.png`
-  );
-}
-
-async function downloadZipBundle() {
-  const bg = opaqueToggle.checked ? opaqueColor.value : null;
-  const suffix = bg ? `_opaque_${bg.slice(1)}` : "";
-  const count = ICONS.length;
-
+async function downloadZip() {
+  const encoder = new TextEncoder();
   const [png16, png24, png32] = await Promise.all([
-    getStripPngBytes(16, bg),
-    getStripPngBytes(24, bg),
-    getStripPngBytes(32, bg)
+    getPngBytes(16),
+    getPngBytes(24),
+    getPngBytes(32)
   ]);
 
   const zipBlob = buildZip([
-    { name: `exchange_icons_${count * 16}x16${suffix}.png`, data: png16 },
-    { name: `exchange_icons_${count * 24}x24${suffix}.png`, data: png24 },
-    { name: `exchange_icons_${count * 32}x32${suffix}.png`, data: png32 },
-    { name: "ExchangeIconStrip.cs", data: generateCSharpHelper(bg) }
+    { name: "ExchangeIcons_16.png", data: png16 },
+    { name: "ExchangeIcons_24.png", data: png24 },
+    { name: "ExchangeIcons_32.png", data: png32 },
+    { name: "ExchangeIconStrip.cs", data: encoder.encode(buildCSharpHelper()) }
   ]);
 
-  triggerDownload(zipBlob, `exchange_icon_bundle${suffix}.zip`);
+  triggerDownload(zipBlob, "Clearinet_ExchangeIcons.zip");
 }
 
-async function refreshPreviews() {
-  await renderStripToCanvas(document.getElementById("stripLight16"), 16);
-  await renderStripToCanvas(document.getElementById("stripDark16"), 16);
-  await renderStripToCanvas(document.getElementById("stripLight32"), 32);
-  await renderStripToCanvas(document.getElementById("stripDark32"), 32);
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function buildCards() {
-  const grid = document.getElementById("iconGrid");
-  grid.innerHTML = "";
-
-  ICONS.forEach((item, idx) => {
-    const card = document.createElement("div");
-    card.className = "card";
-
-    const idxStr = String(idx).padStart(2, "0");
-    card.innerHTML = `
-      <div class="card-top">
-        <span class="card-title">${item.name}</span>
-        <span class="card-idx">[${idxStr}]</span>
-      </div>
-      <div class="swatches">
-        <div class="swatch light">
-          <div class="sizes" data-preview="${idx}"></div>
-          <div class="mock-row"><span data-mini="${idx}"></span><span>${item.sample}</span></div>
-        </div>
-        <div class="swatch dark">
-          <div class="sizes" data-preview="${idx}"></div>
-          <div class="mock-row"><span data-mini="${idx}"></span><span>${item.sample}</span></div>
-        </div>
-      </div>
-      <details>
-        <summary>Edit SVG source</summary>
-        <textarea spellcheck="false">${item.svg}</textarea>
-      </details>
-    `;
-
-    const updateCardPreviews = () => {
-      card.querySelectorAll(`[data-preview="${idx}"]`).forEach(container => {
-        container.innerHTML = "";
-        [16, 24, 32].forEach(sz => {
-          const wrap = document.createElement("span");
-          wrap.style.display = "inline-flex";
-          wrap.style.width = sz + "px";
-          wrap.style.height = sz + "px";
-          wrap.title = `${sz}×${sz}px`;
-          wrap.innerHTML = item.svg;
-          const svg = wrap.querySelector("svg");
-          if (svg) {
-            svg.setAttribute("width", sz);
-            svg.setAttribute("height", sz);
-          }
-          container.appendChild(wrap);
-        });
-      });
-
-      card.querySelectorAll(`[data-mini="${idx}"]`).forEach(span => {
-        span.style.display = "inline-flex";
-        span.innerHTML = item.svg;
-        const svg = span.querySelector("svg");
-        if (svg) {
-          svg.setAttribute("width", "16");
-          svg.setAttribute("height", "16");
-        }
-      });
-    };
-
-    updateCardPreviews();
-
-    const textarea = card.querySelector("textarea");
-    textarea.addEventListener("input", () => {
-      item.svg = textarea.value;
-      updateCardPreviews();
-      refreshPreviews();
-    });
-
-    grid.appendChild(card);
-  });
-}
-
-buildCards();
-refreshPreviews();
+init();
 </script>
 </body>
 </html>

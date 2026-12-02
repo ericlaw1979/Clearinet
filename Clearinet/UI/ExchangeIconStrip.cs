@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -6,116 +7,137 @@ namespace Clearinet.UI
 {
     public enum ExchangeIcon
     {
-        Generic = 0,
-        Connect = 1,
-        Html = 2,
-        Json = 3,
-        Xml = 4,
-        JavaScript = 5,
-        Css = 6,
-        Image = 7,
-        Media = 8,
-        Font = 9,
-        WebSocket = 10,
-        Grpc = 11,
-        Redirect = 12,
-        Cached = 13,
-        PostForm = 14,
-        Auth = 15,
-        NotFound = 16,
-        ServerError = 17,
-        Aborted = 18,
-        Binary = 19
+        Request = 0,
+        Response = 1,
+        PausedRequest = 2,
+        PausedResponse = 3,
+        HeadOptions204 = 4,
+        Post = 5,
+        Connect = 6,
+        RpcTunnel = 7,
+        WebSocket = 8,
+        Html = 9,
+        Image = 10,
+        JavaScript = 11,
+        Css = 12,
+        Xml = 13,
+        Json = 14,
+        Audio = 15,
+        Video = 16,
+        Font = 17,
+        Generic = 18,
+        Redirect = 19,
+        AuthDenied = 20,
+        Aborted = 21,
+        Partial206 = 22,
+        NotModified304 = 23,
+        Unlocked = 24,
     }
 
     public static class ExchangeIconStrip
     {
-        /// <summary>
-        /// Creates a DPI-appropriate WinForms ImageList from the pre-baked 20-icon sprite strips.
-        /// </summary>
-        public static ImageList CreateImageList(Image strip16, Image strip24, Image strip32, int deviceDpi)
+        public static ImageList CreateImageList(int deviceDpi, IContainer container = null)
         {
             int size;
-            Image strip;
-            if (deviceDpi >= 168 && strip32 != null)
+            Bitmap strip;
+
+            if (deviceDpi >= 168) // >= 175%
             {
                 size = 32;
-                strip = strip32;
+                strip = Properties.Resources.ExchangeIcons_32;
             }
-            else if (deviceDpi >= 120 && strip24 != null)
+            else if (deviceDpi >= 120) // >= 125%
             {
                 size = 24;
-                strip = strip24;
+                strip = Properties.Resources.ExchangeIcons_24;
             }
             else
             {
                 size = 16;
-                strip = strip16;
+                strip = Properties.Resources.ExchangeIcons_16;
             }
 
-            var imageList = new ImageList
-            {
-                ImageSize = new Size(size, size),
-                ColorDepth = ColorDepth.Depth32Bit
-            };
-
-            // ColorDepth and ImageSize MUST be assigned before calling AddStrip.
+            var imageList = container != null ? new ImageList(container) : new ImageList();
+            imageList.ColorDepth = ColorDepth.Depth32Bit;
+            imageList.ImageSize = new Size(size, size);
             imageList.Images.AddStrip(strip);
             return imageList;
         }
 
-        /// <summary>
-        /// Maps an HTTP exchange's method, status code, and Content-Type to its ImageIndex.
-        /// </summary>
-        public static int GetIconIndex(string method, int statusCode, string contentType, bool isAborted = false, bool isWebSocket = false)
+        public static ExchangeIcon GetIconIndex(Exchange xc)
         {
+            if (xc == null)
+                return ExchangeIcon.Generic;
+
+            ExchangeState state = xc.state;
+            if (state == ExchangeState.Aborted)
+                return ExchangeIcon.Aborted;
+            if (state == ExchangeState.HandTamperRequest)
+                return ExchangeIcon.PausedRequest;
+            if (state == ExchangeState.HandTamperResponse)
+                return ExchangeIcon.PausedResponse;
+            if (state >= ExchangeState.Created && state <= ExchangeState.SendingRequest)
+                return ExchangeIcon.Request;
+            if (state >= ExchangeState.ReadingResponseHeaders && state <= ExchangeState.SendingResponse)
+                return ExchangeIcon.Response;
+
+            int statusCode = xc.responseCode;
+            string method = xc.RequestMethod;
+
+            if (xc.BitFlags.HasFlag(ExchangeFlags.IsWebSocketTunnel) || statusCode == 101)
+                return ExchangeIcon.WebSocket;
+            if (xc.BitFlags.HasFlag(ExchangeFlags.IsRPCTunnel))
+                return ExchangeIcon.RpcTunnel;
             if (string.Equals(method, "CONNECT", StringComparison.OrdinalIgnoreCase))
-                return (int)ExchangeIcon.Connect;
-
-            if (isAborted)
-                return (int)ExchangeIcon.Aborted;
-
-            if (isWebSocket || statusCode == 101)
-                return (int)ExchangeIcon.WebSocket;
-
-            if (statusCode >= 500)
-                return (int)ExchangeIcon.ServerError;
-
-            if (statusCode == 401 || statusCode == 403 || statusCode == 407)
-                return (int)ExchangeIcon.Auth;
-
-            if (statusCode == 404 || statusCode == 410)
-                return (int)ExchangeIcon.NotFound;
+                return ExchangeIcon.Connect;
 
             if (statusCode == 304)
-                return (int)ExchangeIcon.Cached;
-
+                return ExchangeIcon.NotModified304;
+            if (statusCode == 206)
+                return ExchangeIcon.Partial206;
+            if (statusCode == 401 || statusCode == 403 || statusCode == 407)
+                return ExchangeIcon.AuthDenied;
             if (statusCode >= 300 && statusCode < 400)
-                return (int)ExchangeIcon.Redirect;
+                return ExchangeIcon.Redirect;
+            if (statusCode == 204 ||
+                string.Equals(method, "HEAD", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(method, "OPTIONS", StringComparison.OrdinalIgnoreCase))
+                return ExchangeIcon.HeadOptions204;
 
+            if (xc.oFlags?.ContainsKey("X-Unlocked") == true)
+                return ExchangeIcon.Unlocked;
+
+            string contentType = xc.MediaType;
             if (!string.IsNullOrEmpty(contentType))
             {
-                string ct = contentType.ToLowerInvariant();
-                if (ct.Contains("html")) return (int)ExchangeIcon.Html;
-                if (ct.Contains("json")) return (int)ExchangeIcon.Json;
-                if (ct.Contains("xml")) return (int)ExchangeIcon.Xml;
-                if (ct.Contains("javascript") || ct.Contains("ecmascript") || ct.Contains("typescript")) return (int)ExchangeIcon.JavaScript;
-                if (ct.Contains("css")) return (int)ExchangeIcon.Css;
-                if (ct.StartsWith("image/")) return (int)ExchangeIcon.Image;
-                if (ct.StartsWith("audio/") || ct.StartsWith("video/")) return (int)ExchangeIcon.Media;
-                if (ct.StartsWith("font/") || ct.Contains("woff") || ct.Contains("ttf") || ct.Contains("opentype")) return (int)ExchangeIcon.Font;
-                if (ct.Contains("grpc") || ct.Contains("protobuf")) return (int)ExchangeIcon.Grpc;
-                if (ct.Contains("octet-stream") || ct.Contains("zip") || ct.Contains("wasm") || ct.Contains("pdf")) return (int)ExchangeIcon.Binary;
+                if (contentType.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) ||
+                    contentType.StartsWith("application/xhtml", StringComparison.OrdinalIgnoreCase))
+                    return ExchangeIcon.Html;
+                if (contentType.StartsWith("text/css", StringComparison.OrdinalIgnoreCase))
+                    return ExchangeIcon.Css;
+                if (contentType.IndexOf("javascript", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    contentType.IndexOf("ecmascript", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return ExchangeIcon.JavaScript;
+                if (contentType.IndexOf("json", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return ExchangeIcon.Json;
+                if (contentType.IndexOf("xml", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return ExchangeIcon.Xml;
+                if (contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                    return ExchangeIcon.Image;
+                if (contentType.StartsWith("audio/", StringComparison.OrdinalIgnoreCase))
+                    return ExchangeIcon.Audio;
+                if (contentType.StartsWith("video/", StringComparison.OrdinalIgnoreCase))
+                    return ExchangeIcon.Video;
+                if (contentType.StartsWith("font/", StringComparison.OrdinalIgnoreCase) ||
+                    contentType.IndexOf("font-", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    contentType.IndexOf("woff", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return ExchangeIcon.Font;
             }
 
-            if (string.Equals(method, "POST", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(method, "PUT", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(method, "PATCH", StringComparison.OrdinalIgnoreCase))
-            {
-                return (int)ExchangeIcon.PostForm;
-            }
+            if (string.Equals(method, "POST", StringComparison.OrdinalIgnoreCase))
+                return ExchangeIcon.Post;
 
-            return (int)ExchangeIcon.Generic;
+            return ExchangeIcon.Generic;
         }
     }
 }
