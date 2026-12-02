@@ -587,7 +587,7 @@ namespace Clearinet
                     return true;
                 }
 
-                if (sCommand.StartsWith("?")) // Instant search (without hitting enter) lives in QuickSearchBox.cs
+                if (sCommand.StartsWith("?")) // Instant search (without hitting enter) lives in QuickExecBox.cs
                 {
                     var sFind = sCommand.Substring(1).Trim();
                     UI.actSelectExchangesMatchingCriteria((xc) =>

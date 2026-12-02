@@ -103,25 +103,35 @@ namespace Clearinet
                 _typedText = Text;
                 _historyIndex = -1;
             }
+
+            if (TextLength > 1 && Text.StartsWith("?"))
+            {
+                LazyGigWorker.bookGig("QuickSearch", 15, () =>
+                {
+                    CApp.UIInvokeAsync((MethodInvoker)DoQuickSearch, null);
+                });
+            }
+
             base.OnTextChanged(e);
+        }
+
+        private void DoQuickSearch()
+        {
+            var sFind = Text.Substring(1).Trim();
+            if (sFind.HasText())
+            {
+                CApp.UI.actSelectExchangesMatchingCriteria((xc) =>
+                    xc.fullUrl.OICContains(sFind));
+                CApp.UI.SetStatusText($"Selected {CApp.UI.lvExchanges.SelectedCount} Exchanges with URL containing '{sFind}'");
+            }
+            return;
         }
 
         protected override void OnKeyPress(KeyPressEventArgs e)
         {
             base.OnKeyPress(e);
-            if (Text.StartsWith("?"))
-            {
-                // Special case: If the user types a '?' at the start of the text, we don't 
-                // want autocomplete, we want instant search.
-                var sFind = Text.Substring(1).Trim();
-                if (sFind.HasText())
-                {
-                    CApp.UI.actSelectExchangesMatchingCriteria((xc) =>
-                        xc.fullUrl.OICContains(sFind));
-                    CApp.UI.SetStatusText($"Selected {CApp.UI.lvExchanges.SelectedCount} Exchanges with URL containing '{sFind}'");
-                }
-                return;
-            }
+
+            if (Text.StartsWith("?")) return; // Don't autocomplete if we're doing a quick search.
 
             if (e.Handled || char.IsControl(e.KeyChar) || ReadOnly) return;
             SelectedText = e.KeyChar.ToString();

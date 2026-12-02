@@ -192,7 +192,7 @@ namespace Clearinet
                 _dictGigs.Add(sName, oGig);
                 if (null == _timer)
                 {
-                    int minterval = CApp.Prefs.GetInt32Pref("app.performance.LazyGigWorker.min_interval", 250);
+                    int minterval = CApp.Prefs.GetInt32Pref("app.performance.LazyGigWorker.min_interval", 15);
                     _timer = new Timer(new TimerCallback(goWork), null, minterval, minterval);
                 }
             }

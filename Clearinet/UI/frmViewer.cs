@@ -2327,6 +2327,14 @@ namespace Clearinet
                 return;
             }
 
+            if (e.KeyData == Keys.OemQuestion)
+            {
+                txtQuickExec.Focus();
+                txtQuickExec.Text = "?";
+                txtQuickExec.Select(1, 0);
+                return;
+            }
+
             if (e.Modifiers == Keys.Alt)
             {
                 if (e.KeyCode == Keys.Enter)
