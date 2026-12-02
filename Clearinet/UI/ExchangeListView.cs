@@ -891,8 +891,8 @@ namespace Clearinet
         }
 
         /// <summary>
-        /// Serializes user-added columns as "title,width,field" entries separated by ";", with each part escaped
-        /// (Uri.EscapeDataString escapes both delimiters). Column order is kept separately by GetColumnLayout.
+        /// Serializes user-added columns as "title~field" entries separated by "§".
+        /// Column order and width are kept separately by GetColumnLayout.
         /// </summary>
         internal string GetUserColumns()
         {
