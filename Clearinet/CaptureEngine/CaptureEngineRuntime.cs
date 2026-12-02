@@ -2051,8 +2051,8 @@ namespace Clearinet.CaptureEngine
             sbResponse.Append($"<hr />This response's <b>Status Code: {iStatusCode}</b> (<a href='/200/'>200</a> <a href='/400/'>400</a> <a href='/500/'>500</a>)<br />");
             #endregion UserSelectedStatusCode
 
-            // TODO: Should we support TCP/IP termination parameters, e.g. /RST to send a TCP RST instead of a normal response?
-            // /CLOSE to close the connection after the response?
+            // TODO: Should we support more parameters including TCP/IP termination, e.g.
+            // /RST to send a TCP RST instead of a normal response?
             // /DELAY=5000 to delay the response by 5 seconds?
             // /ECHO to echo back the request body as the response body with no modifications?
             // Each of these has interesting security implications.
