@@ -2320,6 +2320,13 @@ namespace Clearinet
                 return;
             }
 
+            if (e.KeyData == Keys.G)
+            {
+                actResumeSelected();
+                e.SuppressKeyPress = e.Handled = true;
+                return;
+            }
+
             if (e.Modifiers == Keys.Alt)
             {
                 if (e.KeyCode == Keys.Enter)
@@ -3410,6 +3417,15 @@ namespace Clearinet
         private void miEditMarkStrikeout_Click(object sender, EventArgs e)
         {
             actMarkStrikeSelected();
+        }
+
+        private void actResumeSelected()
+        {
+            var toResume = GetSelectedExchanges();
+            foreach (var xc in toResume)
+            {
+                xc.Resume();
+            }
         }
 
         private void actMarkStrikeSelected()
