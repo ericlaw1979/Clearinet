@@ -1014,6 +1014,7 @@ namespace Clearinet
         {
             this.RequestHeaders = rqh; // CLONE?
             this._arrRequestBody = arrReqBody; // CLONE?
+            this._state = ExchangeState.Done;
         }
 
         public string RequestMethod
