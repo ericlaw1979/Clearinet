@@ -907,6 +907,14 @@ namespace Clearinet
             logContextMenu.Opening += (s1, e1) => copyLogItem.Enabled = rtbLog.SelectionLength > 0;
             rtbLog.ContextMenuStrip = logContextMenu;
 
+            ToolStripMenuItem tsmiExchangeSelectChildren = new ToolStripMenuItem("Child Exchanges");
+            tsmiExchangeSelectChildren.ShortcutKeyDisplayString = "C";
+            this.miExchangeSelect.DropDownItems.Insert(0, tsmiExchangeSelectChildren);
+            tsmiExchangeSelectChildren.Click += (s1, e1) =>
+            {
+                actSelectChildExchanges();
+            };
+
             ToolStripMenuItem tsmiExchangeSelectParent = new ToolStripMenuItem("Parent Exchange");
             tsmiExchangeSelectParent.ShortcutKeyDisplayString = "P";
             this.miExchangeSelect.DropDownItems.Insert(0, tsmiExchangeSelectParent);
@@ -914,6 +922,7 @@ namespace Clearinet
             {
                 actSelectParentExchange();
             };
+
 
             miHelp.DropDownItems.Insert(3, miHelpTroubleshootFilters);
             miHelpTroubleshootFilters.CheckOnClick = true;
@@ -2334,6 +2343,12 @@ namespace Clearinet
                 e.SuppressKeyPress = e.Handled = true;
                 return;
             }
+            if (e.KeyData == Keys.C)
+            {
+                actSelectChildExchanges();
+                e.SuppressKeyPress = e.Handled = true;
+                return;
+            }
 
             if (e.KeyData == Keys.G)
             {
@@ -2499,6 +2514,58 @@ namespace Clearinet
             }   // switch
         }
 
+        /// <summary>
+        /// Select all children of this Exchange. If I'm a HTTP/3xx, that's just the first
+        /// subsequent Exchange with the URL specified in my Location. 
+        /// Otherwise, it's all subsequent Exchanges which have the Referer pointing at me until
+        /// I encounter my own RequestMethod and URL again (indicating e.g. a reload).
+        /// </summary>
+        private void actSelectChildExchanges()
+        {
+            Exchange xc = GetFirstSelectedExchange();
+            if (xc == null) return;
+
+            var ixStartAt = lvExchanges.SelectedIndices[0];
+            lvExchanges.SelectNone();
+            string myUrl = xc.fullUrl;
+            string myMethod = xc.RequestMethod;
+            bool isRedirect = xc.responseCode.InRange(300, 399);
+            string location = isRedirect ? xc.ResponseHeaders?["Location"] : null;
+            if (location.HasText() && Uri.TryCreate(myUrl, UriKind.Absolute, out Uri baseUri) &&
+                Uri.TryCreate(baseUri, location, out Uri redirectUri))
+            {
+                location = redirectUri.AbsoluteUri;
+            }
+
+            int childCount = 0;
+            for (int i = ixStartAt + 1; i < lvExchanges.Items.Count; ++i)
+            {
+                ListViewItem item = lvExchanges.Items[i];
+                if (!(item.Tag is Exchange candidate)) continue;
+
+                if (!isRedirect && candidate.fullUrl.OICEquals(myUrl) && candidate.RequestMethod.OICEquals(myMethod)) break;
+                bool isChild = isRedirect
+                    ? location.HasText() && candidate.fullUrl.OICEquals(location)
+                    : candidate.RequestHeaders?["Referer"].OICEquals(myUrl) == true;
+                if (!isChild) continue;
+
+                item.Selected = true;
+                if (childCount++ == 0)
+                {
+                    item.Focused = true;
+                    item.EnsureVisible();
+                }
+                if (isRedirect) break;
+            }
+
+            if (childCount == 0)
+            {
+                SetStatusText("No child Exchanges found.");
+                return;
+            }
+            // Selection change events can overwrite the status text, so update it afterward.
+            LazyGigWorker.bookGig("TellUserAboutChild", 10, () => CApp.UI.SetStatusText($"Selected {childCount} likely child Exchange(s) of #{xc.id}."));
+        }
         /// <summary>
         /// Find the Exchange that led to the Selected one, either the most recent URL with this Referer,
         /// or the most recent Redirect with a Location pointed at me.
