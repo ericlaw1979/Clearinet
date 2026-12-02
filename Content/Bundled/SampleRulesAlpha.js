@@ -52,7 +52,34 @@ class Handlers
     BindPref("cinscript.ephemeral.bpResponseStatus")
     public static var bpResponseStatus:Int32 = null;
     
-   
+    // Clearinet can override the User-Agent header on all outbound requests.
+    RulesString("&User-Agents", true)
+    BindPref("cinscript.ephemeral.UserAgentString")
+    // Top Desktop Browsers
+    RulesStringValue(0, "&Chrome (Win 11)", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36")
+    RulesStringValue(1, "&Edge (Win 11)", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.4370.45")
+    RulesStringValue(2, "&Firefox (Win 11)", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0")
+    RulesStringValue(3, "&Safari (macOS)", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15")
+    RulesStringValue(4, "Chrome (&macOS)", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36")
+    RulesStringValue(5, "Firefox (macOS)", "Mozilla/5.0 (Macintosh; Intel Mac OS X 15.8; rv:161.0) Gecko/20100101 Firefox/161.0")
+    // Top Mobile & Tablet Browsers
+    RulesStringValue(6, "Safari (&iOS)", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1")
+    RulesStringValue(7, "Safari (i&PadOS)", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15")
+    RulesStringValue(8, "Chrome (&Android)", "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.93 Mobile Safari/537.36")
+    RulesStringValue(9, "Chrome (iOS)", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/158.0.8127.86 Mobile/15E148 Safari/604.1")
+    // Search Engine Crawlers
+    RulesStringValue(10, "&Googlebot (Mobile)", "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)")
+    RulesStringValue(11, "Googlebot (Desktop)", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Googlebot/2.1; +http://www.google.com/bot.html) Chrome/158.0.0.0 Safari/537.36")
+    RulesStringValue(12, "&Bingbot (Desktop)", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/158.0.0.0 Safari/537.36")
+    // AI Crawlers & Agentic / MCP Fetchers
+    RulesStringValue(13, "OpenAI &GPTBot (Crawler)", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.4; +https://openai.com/gptbot")
+    RulesStringValue(14, "ChatGPT-User (Agent Fetch)", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot")
+    RulesStringValue(15, "Anthropic &ClaudeBot (Crawler)", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)")
+    RulesStringValue(16, "Claude-User (Agent Fetch)", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0; +Claude-User@anthropic.com)")
+    RulesStringValue(17, "Claude Code (CLI / MCP)", "claude-code/2.1.131 (cli)")
+    // Custom Entry prompts the user for a string.
+    RulesStringValue(18, "&Custom...", "%CUSTOM%")
+    public static var sUserAgentOverride: String = null;
 //
 // ============ EXTEND THE APP UI ============
 // By annotating a method with a BindUIColumn attribute you can
@@ -212,6 +239,10 @@ class Handlers
         
         if (m_RequestChinese && !XC.HTTPMethodIs("CONNECT")) {
             XC.RequestHeaders["Accept-Language"] = "zh-CN";
+        }
+
+        if (null != sUserAgentOverride) {
+            XC.RequestHeaders["User-Agent"] = sUserAgentOverride;
         }
 
         // Break if the request's URL contains the string we said to break on...

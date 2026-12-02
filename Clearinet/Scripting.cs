@@ -43,6 +43,7 @@ namespace Clearinet
         /// Tracks script-created menu items and their backing methods for removal on reload.
         /// </summary>
         private static readonly Dictionary<ToolStripItem, MethodInfo> htMenuScripts = new Dictionary<ToolStripItem, MethodInfo>();
+        private static readonly Dictionary<ToolStripItem, FieldInfo> htMenuFields = new Dictionary<ToolStripItem, FieldInfo>();
 
         private static readonly Dictionary<ToolStripItem, MethodInfo> htButtonScripts = new Dictionary<ToolStripItem, MethodInfo>();
 
@@ -394,8 +395,28 @@ namespace Clearinet
                         field.SetValue(null, sValue);
                     }
 
+                    // The string field will either be a RulesOption (plain string), or a RulesString (string with a submenu of options).
+                    // We check for RulesOption first, then RulesString.
                     RulesOption fieldRulesOption = field.GetCustomAttribute<RulesOption>(false);
-                    if (fieldRulesOption != null) { doBindRulesOption(field, fieldRulesOption); continue; }
+                    if (fieldRulesOption != null)
+                    {
+                        doBindRulesOption(field, fieldRulesOption); continue;
+                    }
+                    else
+                    {
+                        RulesString fieldRulesString = field.GetCustomAttribute<RulesString>(false);
+                        if (null != fieldRulesString)
+                        {
+                            // If it's a RulesString, then grovel for all of the RulesStringValue attributes that
+                            // are applied to this field, and create a submenu for them.
+                            RulesStringValue[] arrRSVs = (RulesStringValue[])Attribute.GetCustomAttributes(field, typeof(RulesStringValue));
+                            if ((null != arrRSVs) && (arrRSVs.Length > 0))
+                            {
+                                Array.Sort<RulesStringValue>(arrRSVs);
+                                doBindRulesSubmenu(field, fieldRulesString, arrRSVs);
+                            }
+                        }
+                    }
                 }
                 else
                 {
@@ -547,6 +568,131 @@ namespace Clearinet
             listBoundTextCodecs.Add(b);
         }
 
+        private void doBindRulesSubmenu(FieldInfo fiField, RulesString rs, RulesStringValue[] arrRSVs)
+        {
+            ToolStripMenuItem tsmiMenu;
+            tsmiMenu = new ToolStripMenuItem(rs.Name);
+            htMenuFields.Add(tsmiMenu, fiField);
+            CApp.UI.AddExtensionRulesMenuItem(tsmiMenu);
+
+            string sCurrentValue = (string)fiField.GetValue(null);
+
+            if (null != sCurrentValue)
+            {
+                // Look for the matching menu item, or one with a value "%CUSTOM%".
+                bool bFoundCurrentItem = false;
+                foreach (RulesStringValue oRSV in arrRSVs)
+                {
+                    if (sCurrentValue == oRSV.Value) { bFoundCurrentItem = true; break; }
+                }
+                if (!bFoundCurrentItem) { sCurrentValue = "%CUSTOM%"; }
+
+            }
+            else
+            {
+                // If the value isn't set yet, look for a RulesStringValue with Default=true.
+                foreach (RulesStringValue oRSV in arrRSVs)
+                {
+                    if (oRSV.IsDefault)
+                    {
+                        if ("%CUSTOM%" != oRSV.Value) fiField.SetValue(null, oRSV.Value);
+                        sCurrentValue = oRSV.Value;
+                        break;
+                    }
+                }
+            }
+
+            bool bFoundItem = false;
+            ToolStripMenuItem tsmiNew;
+            foreach (RulesStringValue oRSV in arrRSVs)
+            {
+                tsmiNew = new ToolStripMenuItem(oRSV.MenuText)
+                {
+                    Tag = oRSV.Value,
+                    CheckOnClick = true
+                };
+
+                bool bCheckThisOne = (!bFoundItem && (sCurrentValue == oRSV.Value));
+                if (bCheckThisOne)
+                {
+                    bFoundItem = true;
+                    tsmiNew.Checked = true;
+                }
+                tsmiNew.Click += new EventHandler(HandleRulesStringClick);
+                htMenuFields.Add(tsmiNew, fiField);
+                tsmiMenu.DropDownItems.Add(tsmiNew);
+            }
+
+            if (rs.OfferDisabledOption)
+            {
+                htMenuScripts.Add(tsmiMenu.DropDownItems.Add("-"), null);
+                tsmiNew = new ToolStripMenuItem("Disabled")
+                {
+                    Tag = null,
+                    CheckOnClick = true
+                };
+                if (!bFoundItem)
+                {
+                    tsmiNew.Checked = true;
+                }
+                tsmiNew.Click += new EventHandler(HandleRulesStringClick);
+                htMenuFields.Add(tsmiNew, fiField);
+                tsmiMenu.DropDownItems.Add(tsmiNew);
+            }
+        }
+
+        private void HandleRulesStringClick(object sender, EventArgs e)
+        {
+            try
+            {
+                ToolStripMenuItem tsmi = (ToolStripMenuItem)sender;
+                ToolStripMenuItem tsmiParent = (ToolStripMenuItem)tsmi.OwnerItem;
+                FieldInfo fiField = null;
+                foreach (var kvp in htMenuFields)
+                {
+                    if (kvp.Key == tsmiParent)
+                    {
+                        fiField = kvp.Value;
+                        break;
+                    }
+                }
+                if (fiField == null)
+                {
+                    CApp.Log.Log($"!Warning: Could not find backing field for RulesString menu item '{tsmi.Text}'.");
+                    return;
+                }
+                string sNewValue = (string)tsmi.Tag; // may be null for "Disabled"
+
+                if ("%CUSTOM%" == sNewValue)
+                {
+                    // Prompt the user for a new value
+                    frmPrompt.PromptOptions fpo = new frmPrompt.PromptOptions
+                    {
+                        ReturnNullOnCancel = true,
+                        Kind = frmPrompt.PromptKind.Default,
+                        OwnerWindow = CApp.UI,
+                        Title = $"Set {fiField.Name}",
+                        PromptText = $"Enter a new value for {fiField.Name}:",
+                        DefaultValue = (string)fiField.GetValue(null)
+                    };
+                    sNewValue = frmPrompt.GetUserString(fpo);
+                }
+
+                fiField.SetValue(null, sNewValue);
+                // Uncheck all other items in the same menu
+                foreach (ToolStripItem item in tsmiParent.DropDownItems)
+                {
+                    if (item is ToolStripMenuItem menuItem && menuItem != tsmi)
+                    {
+                        menuItem.Checked = false;
+                    }
+                }
+            }
+            catch (Exception eX)
+            {
+                CApp.ReportException(eX, $"RulesString click failed.");
+            }
+        }
 
         private void doBindRulesOption(FieldInfo fieldInfo, RulesOption b)
         {
@@ -838,6 +984,13 @@ namespace Clearinet
                 item.Dispose();
             }
             htMenuScripts.Clear();
+
+            foreach (ToolStripItem item in htMenuFields.Keys)
+            {
+                item.GetCurrentParent()?.Items.Remove(item);
+                item.Dispose();
+            }
+            htMenuFields.Clear();
         }
 
         private void _cacheHandlerMethods()

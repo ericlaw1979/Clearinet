@@ -31,6 +31,52 @@ namespace Clearinet
     }
 
     /// <summary>
+    /// Bind a string variable to a submenu of the Rules menu.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Field, Inherited = false, AllowMultiple = false)]
+    public sealed class RulesString : Attribute
+    {
+        public string Name { get; private set; }
+        public bool OfferDisabledOption { get; private set; }
+
+        public RulesString(string sName, bool OfferTheDisabledOption)
+        {
+            Name = sName;
+            OfferDisabledOption = OfferTheDisabledOption;
+        }
+    }
+
+    /// <summary>
+    /// RulesStringValue attributes annotate options to fill a RulesString variable. The options will be displayed in a submenu of the Rules menu.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Field, Inherited = false, AllowMultiple = true)]
+    public sealed class RulesStringValue : Attribute, IComparable<RulesStringValue>
+    {
+        internal int Order { get; private set; }
+        internal string MenuText { get; private set; }
+        internal string Value { get; private set; }
+        internal bool IsDefault { get; private set; }
+
+        public RulesStringValue(string sText, string sValue) : this(0, sText, sValue, false) { }
+        public RulesStringValue(int iOrder, string sText, string sValue) : this(iOrder, sText, sValue, false) { }
+        public RulesStringValue(int iOrder, string sText, string sValue, bool bIsDefault)
+        {
+            MenuText = sText;
+            Value = sValue;
+            Order = iOrder;
+            IsDefault = bIsDefault;
+        }
+
+        // Sort based on either the order or the text of the menu.
+        public int CompareTo(RulesStringValue other)
+        {
+            if (Order < other.Order) return -1;
+            if (Order > other.Order) return 1;
+            return String.Compare(MenuText, other.MenuText);
+        }
+    }
+
+    /// <summary>
     /// Bind a toolbar button to the method or the boolean field.
     /// </summary>
     [AttributeUsage(AttributeTargets.Method | AttributeTargets.Field, Inherited = false)]
