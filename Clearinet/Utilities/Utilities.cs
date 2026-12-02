@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -545,6 +547,54 @@ namespace Clearinet
                 Directory.Delete(tempDirectory, recursive: true);
             }
         }
+
+        private static Random rand = new Random(Environment.TickCount);
+
+        internal static int NewInteger(int min, int max)
+        {
+            lock (rand) { return rand.Next(min, max); }
+        }
+
+        internal static Bitmap NewImage(string inStr, int inWidth, int inHeight)
+        {
+            Bitmap bitmap = new Bitmap(inWidth, inHeight, PixelFormat.Format24bppRgb);
+            Graphics g = Graphics.FromImage(bitmap);
+            Rectangle rect = new Rectangle(0, 0, inWidth, inHeight);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            SizeF size;
+            float fontSize = rect.Height + 1;
+
+            Font font;
+            do
+            {
+                fontSize--;
+                font = new Font(FontFamily.GenericSerif, fontSize, FontStyle.Bold);
+                size = g.MeasureString(inStr, font);
+            } while ((size.Width > rect.Width) || (size.Height > rect.Height));
+
+            SolidBrush Brush = new SolidBrush(Color.Red);
+
+            Brush.Color = Color.FromArgb(
+                (NewInteger(0, 255)),
+                (NewInteger(0, 255)),
+                (NewInteger(0, 255)));
+
+            g.FillRectangle(Brush, g.ClipBounds);
+
+            Brush.Color = Color.FromArgb(
+                (NewInteger(0, 255)),
+                (NewInteger(0, 255)),
+                (NewInteger(0, 255)));
+
+            g.DrawString(inStr, font, Brush, 0, 0);
+
+            font.Dispose();
+            Brush.Dispose();
+            g.Dispose();
+
+            return bitmap;
+        }
+
 
         public static bool EnsurePathExists(string filename)
         {

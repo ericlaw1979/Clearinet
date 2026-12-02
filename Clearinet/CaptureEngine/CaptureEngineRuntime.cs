@@ -2,6 +2,8 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
 using System.Net;
@@ -1973,6 +1975,7 @@ namespace Clearinet.CaptureEngine
         {
             xc.SetBitFlag(ExchangeFlags.ResponseGeneratedByClearinet);
 
+            #region ReturnInterceptionCertificateIfRequested
             if (xc.urlContains("ClearinetRoot.cer"))
             {
                 var cert = _certificateProvider.GetRootCertificate();
@@ -1989,6 +1992,31 @@ namespace Clearinet.CaptureEngine
                 xc.state = ExchangeState.Done;
                 return;
             }
+            #endregion ReturnInterceptionCertificateIfRequested
+
+            #region ReturnPNGIfRequested
+            if (xc.urlContains("/png/"))
+            {
+                Bitmap oImage = Utilities.NewImage(CONFIG.IPv4AsString() + "\n" + CONFIG.IPv6AsString(), 500, Utilities.NewInteger(200, 300));
+                MemoryStream oStream = new MemoryStream();
+                oImage.Save(oStream, ImageFormat.Png);
+                byte[] arrBytes = new byte[oStream.Length];
+                oStream.Position = 0;
+                oStream.Read(arrBytes, 0, (int)oStream.Length);
+
+                xc.ResponseHeaders = new HTTPResponseHeaders(200, "OK", new[]
+                {
+                    "Connection: close",
+                    "Content-Type: image/png",
+                    "Access-Control-Allow-Origin: *",
+                    $"Content-Length: {arrBytes.Length}"
+                });
+                xc.ResponseBody = arrBytes;
+                await WriteResponseAsync(stream, xc, token).ConfigureAwait(false);
+                xc.state = ExchangeState.Done;
+                return;
+            }
+            #endregion ReturnPNGIfRequested
 
             xc.state = ExchangeState.ReadingResponseHeaders;
             StringBuilder sbResponse = new StringBuilder(2048);

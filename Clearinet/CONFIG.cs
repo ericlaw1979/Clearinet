@@ -4,6 +4,8 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
+using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Security.Authentication;
 using System.Text;
@@ -594,6 +596,32 @@ namespace Clearinet
                 return false;
             }
         }
+
+        // TODO: This should be smarter.
+        internal static string IPv4AsString()
+        {
+            foreach (var address in Dns.GetHostEntry(Dns.GetHostName()).AddressList)
+            {
+                if (address.AddressFamily == AddressFamily.InterNetwork)
+                {
+                    return address.ToString();
+                }
+            }
+            return "0.0.0.0";
+        }
+        // TODO: This should be smarter.
+        internal static string IPv6AsString()
+        {
+            foreach (var address in Dns.GetHostEntry(Dns.GetHostName()).AddressList)
+            {
+                if (address.AddressFamily == AddressFamily.InterNetworkV6)
+                {
+                    return address.ToString();
+                }
+            }
+            return "[::1]";
+        }
+
         #endregion ToolDetection
     }
 }
