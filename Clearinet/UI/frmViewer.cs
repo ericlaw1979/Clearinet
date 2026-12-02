@@ -907,6 +907,13 @@ namespace Clearinet
             logContextMenu.Opening += (s1, e1) => copyLogItem.Enabled = rtbLog.SelectionLength > 0;
             rtbLog.ContextMenuStrip = logContextMenu;
 
+            ToolStripMenuItem tsmiExchangeSelectParent = new ToolStripMenuItem("Parent Exchange");
+            tsmiExchangeSelectParent.ShortcutKeyDisplayString = "P";
+            this.miExchangeSelect.DropDownItems.Insert(0, tsmiExchangeSelectParent);
+            tsmiExchangeSelectParent.Click += (s1, e1) =>
+            {
+                actSelectParentExchange();
+            };
 
             miHelp.DropDownItems.Insert(3, miHelpTroubleshootFilters);
             miHelpTroubleshootFilters.CheckOnClick = true;
@@ -2317,6 +2324,14 @@ namespace Clearinet
             if (e.KeyData == Keys.Space)
             {
                 GetFirstSelectedExchange()?.ViewItem?.EnsureVisible();
+                e.SuppressKeyPress = e.Handled = true;
+                return;
+            }
+
+            if (e.KeyData == Keys.P)
+            {
+                actSelectParentExchange();
+                e.SuppressKeyPress = e.Handled = true;
                 return;
             }
 
@@ -2332,6 +2347,7 @@ namespace Clearinet
                 txtQuickExec.Focus();
                 txtQuickExec.Text = "?";
                 txtQuickExec.Select(1, 0);
+                e.SuppressKeyPress = e.Handled = true;
                 return;
             }
 
@@ -2481,6 +2497,51 @@ namespace Clearinet
                     // Actual handling happens in Keyup to avoid beep from the new dialog
                     break;
             }   // switch
+        }
+
+        /// <summary>
+        /// Find the Exchange that led to the Selected one, either the most recent URL with this Referer,
+        /// or the most recent Redirect with a Location pointed at me.
+        /// </summary>
+        private void actSelectParentExchange()
+        {
+            Exchange xc = GetFirstSelectedExchange();
+            if (xc == null) return;
+
+            string myReferer = xc.RequestHeaders?["Referer"];
+            string myUrl = xc.fullUrl;
+
+            for (int i = lvExchanges.SelectedIndices[0] - 1; i >= 0; --i)
+            {
+                ListViewItem item = lvExchanges.Items[i];
+                if (!(item.Tag is Exchange candidate)) continue;
+
+                bool isParent = myReferer.HasText() && candidate.fullUrl.OICEquals(myReferer);
+                if (!isParent && candidate.ResponseHeaders != null && candidate.responseCode.InRange(300, 399))
+                {
+                    string location = candidate.ResponseHeaders["Location"];
+                    if (location.HasText())
+                    {
+                        isParent = location.OICEquals(myUrl);
+                        if (!isParent && Uri.TryCreate(candidate.fullUrl, UriKind.Absolute, out Uri baseUri) &&
+                            Uri.TryCreate(baseUri, location, out Uri redirectUri))
+                        {
+                            isParent = redirectUri.AbsoluteUri.OICEquals(myUrl);
+                        }
+                    }
+                }
+                if (!isParent) continue;
+
+                lvExchanges.SelectNone();
+                item.Selected = item.Focused = true;
+                item.EnsureVisible();
+                // We can't set the status text right away because it'll get blown away by the selection change event,
+                // so we queue it up to run after the UI thread is free.
+                LazyGigWorker.bookGig("TellUserAboutParent", 10, () => CApp.UI.SetStatusText($"Selected Exchange #{candidate.id} as likely parent of #{xc.id}."));
+                return;
+            }
+
+            SetStatusText("No parent Exchange found.");
         }
 
         private void lvExchanges_KeyUp(object sender, KeyEventArgs e)
