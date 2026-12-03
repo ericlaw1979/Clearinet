@@ -1683,11 +1683,13 @@ namespace Clearinet
                 }
             }
 
-            // TODO: Should we allow multiple styles to be applied at once? Currently, the last one wins.
-            // Also, should we be caching the Font objects instead of creating a new one each time? Probably.
-            if (xc["ui-strikeout"] != null) lvi.Font = new Font(lvExchanges.Font, FontStyle.Strikeout);
-            if (xc["ui-italic"] != null) lvi.Font = new Font(lvExchanges.Font, FontStyle.Italic);
-            if (xc["ui-bold"] != null) lvi.Font = new Font(lvExchanges.Font, FontStyle.Bold);
+            // TODO: PERF: we should consider caching font style variations.
+            FontStyle style = FontStyle.Regular;
+            if (xc.oFlags.ContainsKey("ui-strikeout")) style |= FontStyle.Strikeout;
+            if (xc.oFlags.ContainsKey("ui-italic")) style |= FontStyle.Italic;
+            if (xc.oFlags.ContainsKey("ui-bold")) style |= FontStyle.Bold;
+
+            lvi.Font = style == lvExchanges.Font.Style ? null : new Font(lvExchanges.Font, style);
         }
 
         private void HandleProxyAttached()
@@ -2371,18 +2373,22 @@ namespace Clearinet
                         e.SuppressKeyPress = e.Handled = true;
                         return;
 
+                    case Keys.NumPad1:
                     case Keys.D1:
                         actSelectExchangesMatchingCriteria((xc) => xc["ui-bold"] == "Marked" && xc["ui-color"] == "Red");
                         e.SuppressKeyPress = e.Handled = true;
                         return;
+                    case Keys.NumPad2:
                     case Keys.D2:
                         actSelectExchangesMatchingCriteria((xc) => xc["ui-bold"] == "Marked" && xc["ui-color"] == "Blue");
                         e.SuppressKeyPress = e.Handled = true;
                         return;
+                    case Keys.NumPad3:
                     case Keys.D3:
                         actSelectExchangesMatchingCriteria((xc) => xc["ui-bold"] == "Marked" && xc["ui-color"] == "Green");
                         e.SuppressKeyPress = e.Handled = true;
                         return;
+                    case Keys.NumPad4:
                     case Keys.D4:
                         actSelectExchangesMatchingCriteria((xc) => xc["ui-bold"] == "Marked" && xc["ui-color"] == "Gold");
                         e.SuppressKeyPress = e.Handled = true;
@@ -2404,20 +2410,30 @@ namespace Clearinet
             {
                 switch (e.KeyCode)
                 {
+                    case Keys.NumPad1:
                     case Keys.D1:
                         MarkExchanges(lvExchanges.GetSelectedExchanges(), "Red");
                         e.SuppressKeyPress = e.Handled = true;
                         return;
+                    case Keys.NumPad2:
                     case Keys.D2:
                         MarkExchanges(lvExchanges.GetSelectedExchanges(), "Blue");
                         e.SuppressKeyPress = e.Handled = true;
                         return;
+                    case Keys.NumPad3:
                     case Keys.D3:
                         MarkExchanges(lvExchanges.GetSelectedExchanges(), "Green");
                         e.SuppressKeyPress = e.Handled = true;
                         return;
+                    case Keys.NumPad4:
                     case Keys.D4:
                         MarkExchanges(lvExchanges.GetSelectedExchanges(), "Gold");
+                        e.SuppressKeyPress = e.Handled = true;
+                        return;
+
+                    case Keys.NumPad0:
+                    case Keys.D0:
+                        UnmarkExchanges(lvExchanges.GetSelectedExchanges());
                         e.SuppressKeyPress = e.Handled = true;
                         return;
 
@@ -2469,15 +2485,18 @@ namespace Clearinet
                             e.SuppressKeyPress = e.Handled = true;
                             return;
                         }
-
-                    case Keys.D0:
-                    case Keys.NumPad0:
-                        actSetFontSize(10f);
-                        e.SuppressKeyPress = e.Handled = true;
-                        return;
                 }
-
                 return; // We don't want CTRL+ other keys below to be processed.
+            }
+
+            if (e.Modifiers == (Keys.Control | Keys.Alt))
+            {
+                if (e.KeyCode == Keys.D0 || e.KeyCode == Keys.NumPad0)
+                {
+                    actSetFontSize(10f);
+                    e.SuppressKeyPress = e.Handled = true;
+                    return;
+                }
             }
 
             switch (e.KeyCode)
@@ -2692,12 +2711,24 @@ namespace Clearinet
             }
         }
 
-        internal void MarkExchanges(Exchange[] exchanges, string color)
+        public void MarkExchanges(Exchange[] arrXC, string color)
         {
-            foreach (var xc in exchanges)
+            foreach (var xc in arrXC)
             {
                 xc.oFlags["ui-bold"] = "Marked"; // TODO: Do not change this string without updating Alt+Digit search.
                 xc.oFlags["ui-color"] = color;
+                updateLVI(xc);
+            }
+        }
+
+        public void UnmarkExchanges(Exchange[] arrXC)
+        {
+            foreach (var xc in arrXC)
+            {
+                xc.oFlags.TryRemove("ui-bold", out _);
+                xc.oFlags.TryRemove("ui-color", out _);
+                xc.oFlags.TryRemove("ui-strikeout", out _);
+
                 updateLVI(xc);
             }
         }
@@ -3609,15 +3640,7 @@ namespace Clearinet
 
         private void miEditMarkUnmark_Click(object sender, EventArgs e)
         {
-            var toUnmark = GetSelectedExchanges();
-            foreach (var exch in toUnmark)
-            {
-                exch.oFlags.TryRemove("ui-strikeout", out _);
-                exch.oFlags.TryRemove("ui-bold", out _);
-                exch.oFlags.TryRemove("ui-color", out _);
-                // anything else?
-                updateLVI(exch);
-            }
+            UnmarkExchanges(GetSelectedExchanges());
         }
 
         private void tabsViews_DragOver(object sender, DragEventArgs e)
