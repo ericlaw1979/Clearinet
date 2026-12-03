@@ -2303,67 +2303,8 @@ namespace Clearinet
             CApp.UI.SetStatusText("No more matches.");
         }
 
-        // TODO: Clean up the groups here.
         private void lvExchanges_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.KeyData == Keys.Oemplus)
-            {
-                actAddFauxSplitter();
-                e.Handled = e.SuppressKeyPress = true;
-                return;
-            }
-            if (e.KeyData == Keys.OemMinus)
-            {
-                actMarkStrikeSelected();
-                e.Handled = e.SuppressKeyPress = true;
-                return;
-            }
-            if (e.KeyData == Keys.Enter)
-            {
-                if (lvExchanges.SelectedCount == 1)
-                    actInspectExchange();
-                else
-                    actActivateTab("Statistics");
-                e.SuppressKeyPress = e.Handled = true;
-                return;
-            }
-
-            if (e.KeyData == Keys.Space)
-            {
-                GetFirstSelectedExchange()?.ViewItem?.EnsureVisible();
-                e.SuppressKeyPress = e.Handled = true;
-                return;
-            }
-
-            if (e.KeyData == Keys.P)
-            {
-                actSelectParentExchange();
-                e.SuppressKeyPress = e.Handled = true;
-                return;
-            }
-            if (e.KeyData == Keys.C)
-            {
-                actSelectChildExchanges();
-                e.SuppressKeyPress = e.Handled = true;
-                return;
-            }
-
-            if (e.KeyData == Keys.G)
-            {
-                actResumeSelected();
-                e.SuppressKeyPress = e.Handled = true;
-                return;
-            }
-
-            if (e.KeyData == Keys.OemQuestion)
-            {
-                txtQuickExec.Focus();
-                txtQuickExec.Text = "?";
-                txtQuickExec.Select(1, 0);
-                e.SuppressKeyPress = e.Handled = true;
-                return;
-            }
-
             if (e.Modifiers == Keys.Alt)
             {
                 switch (e.KeyCode)
@@ -2401,6 +2342,7 @@ namespace Clearinet
                 }
             }
 
+            // Cannot merge due to support for ShifT+Delete
             if (e.KeyCode == Keys.Delete)
             {
                 if (e.Modifiers == Keys.Shift) lvExchanges.RemoveUnselected(); else lvExchanges.RemoveSelected();
@@ -2504,8 +2446,53 @@ namespace Clearinet
                 }
             }
 
-            switch (e.KeyCode)
+            switch (e.KeyData)
             {
+                case Keys.Oemplus:
+                    actAddFauxSplitter();
+                    e.Handled = e.SuppressKeyPress = true;
+                    return;
+
+                case Keys.OemMinus:
+                    actMarkStrikeSelected();
+                    e.Handled = e.SuppressKeyPress = true;
+                    return;
+
+                case Keys.Enter:
+                    if (lvExchanges.SelectedCount == 1)
+                        actInspectExchange();
+                    else
+                        actActivateTab("Statistics");
+                    e.SuppressKeyPress = e.Handled = true;
+                    return;
+
+                case Keys.Space:
+                    GetFirstSelectedExchange()?.ViewItem?.EnsureVisible();
+                    e.SuppressKeyPress = e.Handled = true;
+                    return;
+
+                case Keys.P:
+                    actSelectParentExchange();
+                    e.SuppressKeyPress = e.Handled = true;
+                    return;
+
+                case Keys.C:
+                    actSelectChildExchanges();
+                    e.SuppressKeyPress = e.Handled = true;
+                    return;
+
+                case Keys.G:
+                    actResumeSelected();
+                    e.SuppressKeyPress = e.Handled = true;
+                    return;
+
+                case Keys.OemQuestion:  // QuickSearch on / 
+                    txtQuickExec.Focus();
+                    txtQuickExec.Text = "?";
+                    txtQuickExec.Select(1, 0);
+                    e.SuppressKeyPress = e.Handled = true;
+                    return;
+
                 case Keys.Oemcomma: // >
                     e.Handled = e.SuppressKeyPress = true;
                     actNavigateFindResults(false);

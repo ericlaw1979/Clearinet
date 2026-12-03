@@ -883,6 +883,7 @@ namespace Clearinet
             // miViewMinimize
             // 
             this.miViewMinimize.Name = "miViewMinimize";
+            this.miViewMinimize.ShortcutKeys = System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.M;
             this.miViewMinimize.Size = new System.Drawing.Size(224, 22);
             this.miViewMinimize.Text = "&Minimize to Tray";
             this.miViewMinimize.Click += new System.EventHandler(this.miViewMinimize_Click);
