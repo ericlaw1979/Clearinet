@@ -1962,13 +1962,12 @@ namespace Clearinet.CaptureEngine
 
 
         /// <summary>
-        /// Send a simple HTML page to the client.
+        /// Send a simple response to the client.
         /// 
         /// TODO: The right way for this to work is to overwrite the response of the Exchange and then
         /// let it flow through the rest of the state machine as normal.
         /// 
-        /// TODO: Should allow the user to pick a URL path containing the response code (e.g. /reflector/404) 
-        /// and then use that code in the response.
+        /// TODO: Should move this out to a helper.
         /// 
         /// </summary>
         private async Task CreateReflectorPage(Exchange xc, Stream stream, CancellationToken token)
@@ -1994,29 +1993,50 @@ namespace Clearinet.CaptureEngine
             }
             #endregion ReturnInterceptionCertificateIfRequested
 
-            #region ReturnPNGIfRequested
+            #region ReturnImageIfRequested
+            if (xc.urlContains("/favicon.ico"))
+            {
+                using (MemoryStream oStream = new MemoryStream())
+                {
+                    CApp.UI.Icon.Save(oStream);
+                    xc.ResponseBody = oStream.ToArray();
+                }
+
+                xc.ResponseHeaders = new HTTPResponseHeaders(200, "OK", new[]
+                {
+                    "Connection: close",
+                    "Content-Type: image/vnd.microsoft.icon",
+                    "Access-Control-Allow-Origin: *",
+                    $"Content-Length: {xc.ResponseBody.Length}"
+                });
+
+                await WriteResponseAsync(stream, xc, token).ConfigureAwait(false);
+                xc.state = ExchangeState.Done;
+                return;
+            }
+
             if (xc.urlContains("/png/"))
             {
-                Bitmap oImage = Utilities.NewImage(CONFIG.IPv4AsString() + "\n" + CONFIG.IPv6AsString(), 500, Utilities.NewInteger(200, 300));
-                MemoryStream oStream = new MemoryStream();
-                oImage.Save(oStream, ImageFormat.Png);
-                byte[] arrBytes = new byte[oStream.Length];
-                oStream.Position = 0;
-                oStream.Read(arrBytes, 0, (int)oStream.Length);
+                using (MemoryStream oStream = new MemoryStream())
+                {
+                    Bitmap oImage = Utilities.NewImage(CONFIG.IPv4AsString() + "\n" + CONFIG.IPv6AsString(), 500, Utilities.NewInteger(200, 300));
+                    oImage.Save(oStream, ImageFormat.Png);
+                    xc.ResponseBody = oStream.ToArray();
+                    oImage.Dispose();
+                }
 
                 xc.ResponseHeaders = new HTTPResponseHeaders(200, "OK", new[]
                 {
                     "Connection: close",
                     "Content-Type: image/png",
                     "Access-Control-Allow-Origin: *",
-                    $"Content-Length: {arrBytes.Length}"
+                    $"Content-Length: {xc.ResponseBody.Length}"
                 });
-                xc.ResponseBody = arrBytes;
                 await WriteResponseAsync(stream, xc, token).ConfigureAwait(false);
                 xc.state = ExchangeState.Done;
                 return;
             }
-            #endregion ReturnPNGIfRequested
+            #endregion ReturnImageIfRequested
 
             xc.state = ExchangeState.ReadingResponseHeaders;
             StringBuilder sbResponse = new StringBuilder(2048);
@@ -2064,7 +2084,7 @@ namespace Clearinet.CaptureEngine
                 $"<a href='{CONFIG.GetURL("HelpReverseProxy")}'>Reverse Proxy</a>");
             sbResponse.AppendLine("<li>You can also download the <a href='ClearinetRoot.cer'>Clearinet Root Certificate</a>");
             sbResponse.AppendLine("</ul>");
-
+            sbResponse.AppendLine("<img src='/png/generated.png' />");
             sbResponse.AppendLine("</body></html>");
 
             xc.ResponseBody = Encoding.UTF8.GetBytes(sbResponse.ToString());

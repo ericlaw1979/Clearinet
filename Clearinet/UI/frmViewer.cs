@@ -1617,11 +1617,11 @@ namespace Clearinet
                     xc.ViewItem = null;     // I bet this breaks somebody. ::grimace::
                     return; // skip the update.
                 }
-
             }
 
-            // Otherwise, update the columns.
+            // Otherwise, update the columns and icon.
             ListViewItem lvi = xc.ViewItem;
+            lvi.ImageIndex = (int)ExchangeIconStrip.GetIconIndex(xc);
             SetLviSubItemText(lvi, 1, xc.bHasResponse ? xc.responseCode.ToString() : "-");
             SetLviSubItemText(lvi, 2, xc.RequestHeaders.HTTPMethod);
             SetLviSubItemText(lvi, 3, xc.RequestHeaders?.UriScheme);
