@@ -19,6 +19,12 @@ namespace Extensions
             rtbRaw.ForeColor = CONFIG.colorDisabledEditForeColor;
 
             Win32UI.SetCueText(txtFind, " Find... (Ctrl+Enter to highlight all)");
+
+            miWordwrap.Checked = CApp.Prefs.GetBoolPref("inspectors.raw.word_wrap", false);
+            if (miWordwrap.Checked)
+            {
+                this.SetWordWrapping(true);
+            }
         }
 
         public bool HasChanges
@@ -157,6 +163,7 @@ namespace Extensions
         private void miWordwrap_Click(object sender, EventArgs e)
         {
             this.SetWordWrapping(miWordwrap.Checked);
+            CApp.Prefs.SetBoolPref("inspectors.raw.word_wrap", miWordwrap.Checked);
         }
 
         private void miSendToTextWizard_Click(object sender, EventArgs e)

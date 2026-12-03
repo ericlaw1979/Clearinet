@@ -68,8 +68,8 @@ namespace Extensions
                 Dock = DockStyle.Fill,
                 ReadOnly = true,
                 DetectUrls = false,
-                BackColor = SystemColors.Window,
-                ForeColor = SystemColors.WindowText,
+                BackColor = CONFIG.colorDisabledEdit,
+                ForeColor = CONFIG.colorDisabledEditForeColor,
                 WordWrap = true,
                 Font = new Font("Consolas", 9.0f)
             };

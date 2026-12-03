@@ -71,10 +71,10 @@ namespace Extensions
 
             bool anyFound = false;
             anyFound |= AppendAuthHeaders(output, headersRequest, shownJwt, "Authorization", "Proxy-Authorization");
-            anyFound |= AppendNamedTokenHeaders(output, headersRequest, shownJwt, RequestTokenHeaders, "Request token headers");
+            anyFound |= AppendNamedTokenHeaders(output, headersRequest, shownJwt, RequestTokenHeaders, "REQUEST HEADER TOKENS");
             anyFound |= AppendCookieTokens(output, headersRequest, shownJwt, false);
             anyFound |= AppendQueryStringTokens(output, headersRequest == null ? null : headersRequest.RequestPath, shownJwt);
-            anyFound |= AppendBodyTokens(output, headersRequest, requestBody, shownJwt, "Request body tokens");
+            anyFound |= AppendBodyTokens(output, headersRequest, requestBody, shownJwt, "RESPONSE BODY TOKENS");
 
             if (!anyFound)
             {
@@ -93,9 +93,9 @@ namespace Extensions
 
             bool anyFound = false;
             anyFound |= AppendAuthHeaders(output, headersResponse, shownJwt, "WWW-Authenticate", "Proxy-Authenticate");
-            anyFound |= AppendNamedTokenHeaders(output, headersResponse, shownJwt, ResponseTokenHeaders, "Response token headers");
+            anyFound |= AppendNamedTokenHeaders(output, headersResponse, shownJwt, ResponseTokenHeaders, "RESPONSE HEADER TOKENS");
             anyFound |= AppendCookieTokens(output, headersResponse, shownJwt, true);
-            anyFound |= AppendBodyTokens(output, headersResponse, responseBody, shownJwt, "Response body tokens");
+            anyFound |= AppendBodyTokens(output, headersResponse, responseBody, shownJwt, "RESPONSE BODY TOKENS");
 
             if (!anyFound)
             {
@@ -585,27 +585,19 @@ namespace Extensions
         private static void AppendJwt(StringBuilder output, HashSet<string> shownJwt, string token, string source)
         {
             token = token == null ? string.Empty : token.Trim().Trim('"');
-            if (!LooksLikeJwt(token)) return;
-            if (!shownJwt.Add(token)) return;
+            if (shownJwt.Contains(token) || !TryDecodeJwt(token, out JwtDecodeResult decoded)) return;
+            shownJwt.Add(token);
 
             output.AppendLine($"JWT source: {source}");
             output.AppendLine($"JWT: {token}");
-            try
+            output.AppendLine("  Header:");
+            output.AppendLine(decoded.HeaderJson);
+            output.AppendLine("  Payload:");
+            output.AppendLine(decoded.PayloadJson);
+            if (decoded.SignatureHex.HasText())
             {
-                JwtDecodeResult decoded = JwtDecoder.Decode(token);
-                output.AppendLine("  Header:");
-                output.AppendLine(decoded.HeaderJson);
-                output.AppendLine("  Payload:");
-                output.AppendLine(decoded.PayloadJson);
-                if (decoded.SignatureHex.HasText())
-                {
-                    output.AppendLine("  Signature (hex):");
-                    output.AppendLine(decoded.SignatureHex);
-                }
-            }
-            catch (Exception ex)
-            {
-                output.AppendLine("  Failed to decode JWT: " + ex.Message);
+                output.AppendLine("  Signature (hex):");
+                output.AppendLine(decoded.SignatureHex);
             }
         }
 
@@ -638,6 +630,12 @@ namespace Extensions
 
         private static bool LooksLikeJwt(string value)
         {
+            return TryDecodeJwt(value, out _);
+        }
+
+        private static bool TryDecodeJwt(string value, out JwtDecodeResult decoded)
+        {
+            decoded = default;
             if (!value.HasText()) return false;
 
             string candidate = value.Trim().Trim('"');
@@ -658,7 +656,15 @@ namespace Extensions
                 }
             }
 
-            return true;
+            try
+            {
+                decoded = JwtDecoder.Decode(candidate);
+                return true;
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
         }
 
         private static IEnumerable<string> SplitChallenges(string value)

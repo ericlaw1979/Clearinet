@@ -12,8 +12,11 @@
 
   <ItemGroup>
     <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Net.Http" />
     <Reference Include="System.Windows.Forms" />
     <ProjectReference Include="..\Clearinet\Clearinet.csproj" />
+    <Compile Include="..\Extensions\AuthTokenDecoder.cs" Link="AuthTokenDecoder.cs" />
+    <Compile Include="..\Extensions\AuthView.cs" Link="AuthView.cs" />
     <Compile Include="..\Extensions\PerformanceInspectors.cs" Link="PerformanceInspectors.cs" />
   </ItemGroup>
 </Project>
