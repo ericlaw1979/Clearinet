@@ -882,9 +882,10 @@ namespace Clearinet.CaptureEngine
 
             if (407 == headers.StatusCode)
             {
-                // SECURITY: TODO: If we got a 407 from upstream on an unencrypted
-                // connection, then we should not forward it to the client because
-                // it's likely to think that WE are the proxy asking for credentials.
+                // TODO: SECURITY: If we got a 407 from upstream on an unencrypted
+                // connection that *we* didn't try to send to a gateway, then we should not return
+                // that to the client because it's likely to think that WE are the proxy asking for
+                // credentials.
                 //
                 // I can't recall whether we should allow these to flow through if
                 // the upstream connection is over HTTPS.
@@ -1437,6 +1438,7 @@ namespace Clearinet.CaptureEngine
 
                         xcTunneled.ResponseBody = upstreamResponse.responseBody;
 
+                        PrepareResponseForClient(xcTunneled.ResponseHeaders);
                         await RunBuiltInRulesBeforeResponse(xcTunneled, token).ConfigureAwait(false);
 
                         xcTunneled.state = ExchangeState.AutoTamperResponseBefore;
