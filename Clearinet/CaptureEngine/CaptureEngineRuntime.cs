@@ -2006,6 +2006,7 @@ namespace Clearinet.CaptureEngine
 
                 xc.ResponseHeaders = new HTTPResponseHeaders(200, "OK", new[]
                 {
+                    $"Date: {DateTime.UtcNow.ToString("R")}",
                     "Connection: close",
                     "Content-Type: image/vnd.microsoft.icon",
                     "Access-Control-Allow-Origin: *",
@@ -2029,6 +2030,7 @@ namespace Clearinet.CaptureEngine
 
                 xc.ResponseHeaders = new HTTPResponseHeaders(200, "OK", new[]
                 {
+                    $"Date: {DateTime.UtcNow.ToString("R")}",
                     "Connection: close",
                     "Content-Type: image/png",
                     "Access-Control-Allow-Origin: *",
@@ -2093,6 +2095,7 @@ namespace Clearinet.CaptureEngine
 
             xc.ResponseHeaders = new HTTPResponseHeaders(iStatusCode, "Generated", new[]
             {
+                $"Date: {DateTime.UtcNow.ToString("R")}",
                 "Connection: close",
                 "Content-Type: text/html; charset=utf-8",
                 "Cache-Control: no-cache, no-store, must-revalidate",

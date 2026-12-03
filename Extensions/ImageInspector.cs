@@ -242,7 +242,7 @@ namespace Extensions
 
                         var sFakePath = (sSuggestedImageFilename.HasText()) ? sSuggestedImageFilename : $"{DateTime.Now:H-mm-ss}.png";
                         sFakePath = Path.ChangeExtension(sFakePath, Path.GetExtension(outputPath));
-                        CApp.UI.AddFauxExchange("/" + sFakePath, Utilities.MediaTypeFromFilename(outputPath), result);
+                        CApp.UI.AddFauxExchange("/" + sFakePath, Utilities.MediaTypeFromFilename(outputPath), result).ResponseHeaders.Add("Date", DateTime.UtcNow.ToString("R"));
                     }
                     if (captureOutput || captureError) CApp.DoNotifyUser(text, name);
                 }
@@ -327,7 +327,7 @@ namespace Extensions
                     bitmap.Save(outputStream, encoder, parameters);
 
                     var sFilename = string.IsNullOrWhiteSpace(sSuggestedImageFilename) ? $"CONVERTED_{DateTime.Now:H-mm-ss}.jpg" : Path.GetFileNameWithoutExtension(sSuggestedImageFilename) + ".jpg";
-                    CApp.UI.AddFauxExchange($"/{sFilename}", "image/jpeg", outputStream.ToArray());
+                    CApp.UI.AddFauxExchange($"/{sFilename}", "image/jpeg", outputStream.ToArray()).ResponseHeaders.Add("Date", DateTime.UtcNow.ToString("R"));
                 }
             }
             catch (Exception eX)
@@ -348,7 +348,7 @@ namespace Extensions
                 {
                     bitmap.Save(outputStream, ImageFormat.Png);
                     var sFilename = string.IsNullOrWhiteSpace(sSuggestedImageFilename) ? $"CONVERTED_{DateTime.Now:H-mm-ss}.png" : Path.GetFileNameWithoutExtension(sSuggestedImageFilename) + ".png";
-                    CApp.UI.AddFauxExchange($"/{sFilename}", "image/png", outputStream.ToArray());
+                    CApp.UI.AddFauxExchange($"/{sFilename}", "image/png", outputStream.ToArray()).ResponseHeaders.Add("Date", DateTime.UtcNow.ToString("R"));
                 }
             }
             catch (Exception eX)

@@ -2665,7 +2665,9 @@ namespace Clearinet
         private void actAddFauxSplitter()
         {
             DateTime dt = DateTime.Now;
-            var XC = AddFauxExchange($"/SPLITTER/?{dt:HH-mm-ss.ffff}", "text/plain", Encoding.UTF8.GetBytes($"User hit = to create a split line at\n{dt.ToLongTimeString()}"));
+            var XC = AddFauxExchange($"/SPLITTER/?{dt:HH-mm-ss.ffff}", "text/plain; charset=utf-8",
+                Encoding.UTF8.GetBytes($"User hit = to create a split line at\n{dt.ToLongTimeString()}"));
+            XC.ResponseHeaders.Add("Date", DateTime.UtcNow.ToString("R"));
             XC.oFlags["ui-strikeout"] = "splitter";
             XC.oFlags["ui-backcolor"] = "OrangeRed";
         }
@@ -2694,7 +2696,7 @@ namespace Clearinet
                     }
                     encoderParameters.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 95L);
                     screenshot.Save(stream, jpegEncoder, encoderParameters);
-                    AddFauxExchange($"/screenshot/{DateTime.Now:yyyy-MM-dd-HH-mm-ss.ffff}.jpg", "image/jpeg", stream.ToArray());
+                    AddFauxExchange($"/screenshot/{DateTime.Now:yyyy-MM-dd-HH-mm-ss.ffff}.jpg", "image/jpeg", stream.ToArray()).ResponseHeaders.Add("Date", DateTime.UtcNow.ToString("R"));
                 }
             }
             catch (Exception eX)
@@ -2817,7 +2819,7 @@ namespace Clearinet
 
                 var oMS = new MemoryStream();
                 imageToPaste.Save(oMS, ImageFormat.Png);  // Issue: Should we offer configuration of image format?
-                AddFauxExchange($"/clipboard/{DateTime.Now:H-mm-ss}.png", "image/png", oMS.ToArray());
+                AddFauxExchange($"/clipboard/{DateTime.Now:H-mm-ss}.png", "image/png", oMS.ToArray()).ResponseHeaders.Add("Date", DateTime.UtcNow.ToString("R"));
                 return true;
             }
             catch (Exception eX)
