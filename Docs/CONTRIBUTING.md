@@ -96,8 +96,9 @@ Clearinet version remain in `Extensions\Properties\AssemblyInfo.cs`.
 
 ## Pull requests
 
-- Keep pull requests focused on one change. Large, unrelated changes are
-  harder to review and more likely to get stuck.
+- Keep pull requests minimal, reflecting the minimal atomic change that steers the
+  codebase toward where we want it to be. Large PRs or those containing unrelated
+  changes will be rejected (sorry, my brain just can't scale).
 - Add or update tests for anything you change in the proxy core or the
   compatibility adapter.
 - Reference the relevant open question or gap from the project plan when
@@ -109,9 +110,11 @@ Clearinet version remain in `Extensions\Properties\AssemblyInfo.cs`.
 
 Open a regular issue for a bug. For a security-sensitive issue (for
 example, anything involving the interception root certificate or private
-key handling), please do not open a public issue — a `SECURITY.md` with
-a private reporting channel will be added before 1.0; until then, contact
+key handling), please do not open a public issue. Contact
 a maintainer directly.
+
+See [Security.md](SECURITY.md) for important context about the threat
+landscape and expectations for this tool.
 
 ## Code of conduct
 
