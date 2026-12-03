@@ -2301,6 +2301,7 @@ namespace Clearinet
             CApp.UI.SetStatusText("No more matches.");
         }
 
+        // TODO: Clean up the groups here.
         private void lvExchanges_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyData == Keys.Oemplus)
@@ -2363,13 +2364,30 @@ namespace Clearinet
 
             if (e.Modifiers == Keys.Alt)
             {
-                if (e.KeyCode == Keys.Enter)
+                switch (e.KeyCode)
                 {
-                    actInspectInNewWindow();
-                    e.SuppressKeyPress = e.Handled = true;
-                    return;
+                    case Keys.Enter:
+                        actInspectInNewWindow();
+                        e.SuppressKeyPress = e.Handled = true;
+                        return;
+
+                    case Keys.D1:
+                        actSelectExchangesMatchingCriteria((xc) => xc["ui-bold"] == "Marked" && xc["ui-color"] == "Red");
+                        e.SuppressKeyPress = e.Handled = true;
+                        return;
+                    case Keys.D2:
+                        actSelectExchangesMatchingCriteria((xc) => xc["ui-bold"] == "Marked" && xc["ui-color"] == "Blue");
+                        e.SuppressKeyPress = e.Handled = true;
+                        return;
+                    case Keys.D3:
+                        actSelectExchangesMatchingCriteria((xc) => xc["ui-bold"] == "Marked" && xc["ui-color"] == "Green");
+                        e.SuppressKeyPress = e.Handled = true;
+                        return;
+                    case Keys.D4:
+                        actSelectExchangesMatchingCriteria((xc) => xc["ui-bold"] == "Marked" && xc["ui-color"] == "Gold");
+                        e.SuppressKeyPress = e.Handled = true;
+                        return;
                 }
-                return;
             }
 
             if (e.KeyCode == Keys.Delete)
@@ -2389,50 +2407,50 @@ namespace Clearinet
                     case Keys.D1:
                         MarkExchanges(lvExchanges.GetSelectedExchanges(), "Red");
                         e.SuppressKeyPress = e.Handled = true;
-                        break;
+                        return;
                     case Keys.D2:
                         MarkExchanges(lvExchanges.GetSelectedExchanges(), "Blue");
                         e.SuppressKeyPress = e.Handled = true;
-                        break;
+                        return;
                     case Keys.D3:
                         MarkExchanges(lvExchanges.GetSelectedExchanges(), "Green");
                         e.SuppressKeyPress = e.Handled = true;
-                        break;
+                        return;
                     case Keys.D4:
                         MarkExchanges(lvExchanges.GetSelectedExchanges(), "Gold");
                         e.SuppressKeyPress = e.Handled = true;
-                        break;
+                        return;
 
                     case Keys.A:
                         actSelectAll();
                         e.SuppressKeyPress = e.Handled = true;
-                        break;
+                        return;
 
                     case Keys.C:
                         e.SuppressKeyPress = e.Handled = true;
                         miEditCopyExchange.PerformClick();
-                        break;
+                        return;
 
                     case Keys.I:
                         e.SuppressKeyPress = e.Handled = true;
                         lvExchanges.InvertSelection();
-                        break;
+                        return;
 
                     case Keys.W:
                         e.SuppressKeyPress = e.Handled = true;
                         miExchangeDiffer.PerformClick();
-                        break;
+                        return;
 
                     case Keys.X:
                         lvExchanges.ClearExchanges();
                         CApp._captureEngineRuntime?.ClearServerSocketPool();
                         e.SuppressKeyPress = e.Handled = true;
-                        break;
+                        return;
 
                     case Keys.Z:
                         lvExchanges.UndeleteItems();
                         e.SuppressKeyPress = e.Handled = true;
-                        break;
+                        return;
 
                     case Keys.Oemplus:
                     case Keys.Add:
@@ -2440,7 +2458,7 @@ namespace Clearinet
                             float flSize = Math.Min((float)(CONFIG.flFontSize + 1.0), 36f);
                             actSetFontSize(flSize);
                             e.SuppressKeyPress = e.Handled = true;
-                            break;
+                            return;
                         }
 
                     case Keys.OemMinus:
@@ -2449,14 +2467,14 @@ namespace Clearinet
                             float flSize = Math.Max((float)(CONFIG.flFontSize - 1.0), 6f);
                             actSetFontSize(flSize);
                             e.SuppressKeyPress = e.Handled = true;
-                            break;
+                            return;
                         }
 
                     case Keys.D0:
                     case Keys.NumPad0:
                         actSetFontSize(10f);
                         e.SuppressKeyPress = e.Handled = true;
-                        break;
+                        return;
                 }
 
                 return; // We don't want CTRL+ other keys below to be processed.
@@ -2678,7 +2696,7 @@ namespace Clearinet
         {
             foreach (var xc in exchanges)
             {
-                xc.oFlags["ui-bold"] = "Marked";
+                xc.oFlags["ui-bold"] = "Marked"; // TODO: Do not change this string without updating Alt+Digit search.
                 xc.oFlags["ui-color"] = color;
                 updateLVI(xc);
             }
