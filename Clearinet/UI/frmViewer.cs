@@ -2393,6 +2393,11 @@ namespace Clearinet
                         actSelectExchangesMatchingCriteria((xc) => xc["ui-bold"] == "Marked" && xc["ui-color"] == "Gold");
                         e.SuppressKeyPress = e.Handled = true;
                         return;
+
+                    case Keys.OemMinus:
+                        actSelectExchangesMatchingCriteria((xc) => xc.oFlags.ContainsKey("ui-strikeout"));
+                        e.SuppressKeyPress = e.Handled = true;
+                        return;
                 }
             }
 
