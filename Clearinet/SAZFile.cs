@@ -468,17 +468,15 @@ namespace Clearinet
                     }
                 });
 
-                var bWroteResponseBody = false;
                 // Write the server response
                 var ZE = zf.AddEntry(sBaseName + "s.txt", (_, strm) =>
                 {
+                    // NB: The WriteDelegate here runs when the .Save() is called below.
                     if (xc.ResponseHeaders != null)
                     {
                         xc.ResponseHeaders.WriteToStream(strm);
-
                         if (xc.ResponseBody.HasData())
                         {
-                            bWroteResponseBody = true;
                             strm.Write(xc.ResponseBody, 0, xc.ResponseBody.Length);
                         }
                     }
@@ -488,8 +486,8 @@ namespace Clearinet
                 //
                 // TODO: MediaTypeShouldStream is not a perfect heuristic for
                 // "is this file type compressed", but it's decent.
-                if (bWroteResponseBody && bSkipRecompressing &&
-                    (xc.ResponseHeaders.Exists("Content-Encoding") ||
+                if (bSkipRecompressing && xc.ResponseBody.HasData() &&
+                    (true == xc.ResponseHeaders?.Exists("Content-Encoding") ||
                      xc.MediaType.OICStartsWithAny("image/", "font/") ||
                      Utilities.MediaTypeShouldStream(xc.MediaType)))
                 {
