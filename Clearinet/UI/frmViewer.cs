@@ -1523,6 +1523,9 @@ namespace Clearinet
             if (xc.ViewItem != null) return;
 
             // If the item should be hidden, we will skip creating it except in troubleshooter mode.
+            // Note that Exchanges loaded from a SAZ file will not be hidden here, but will be if
+            // updateLVI is called. TODO: Decide if that's the correct behavior.
+            //
             if (!xc.BitFlags.HasFlag(ExchangeFlags.ImportedFromOtherTool) &&
                 !xc.BitFlags.HasFlag(ExchangeFlags.LoadedFromSAZ) &&
                 xc.ShouldHide())
@@ -1600,9 +1603,10 @@ namespace Clearinet
                 return;
             }
 
-            // If the item should be hidden based on rules. 
-            if (!xc.BitFlags.HasFlag(ExchangeFlags.ImportedFromOtherTool) &&
-                !xc.BitFlags.HasFlag(ExchangeFlags.LoadedFromSAZ) &&  /* TODO: AND DOES NOT have HTTPErrors we need to show */
+            // If the item should be hidden based on rules.
+            // Note, there's no exception for Exchanges that are imported/loaded because
+            // we need to support the user using Script or other means to hide them.
+            if (/* TODO: AND DOES NOT have HTTPErrors we need to show && */
                 xc.ShouldHide())
             {
                 if (CApp.Prefs.GetBoolPref("app.ui.help.troubleshoot_filters", true))
