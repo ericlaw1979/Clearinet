@@ -109,6 +109,7 @@
             this.btnSaveRule.TabIndex = 4;
             this.btnSaveRule.Text = "Save";
             this.btnSaveRule.UseVisualStyleBackColor = true;
+            this.btnSaveRule.Click += new System.EventHandler(this.btnSaveRule_Click);
             // 
             // cbMatchOnce
             // 

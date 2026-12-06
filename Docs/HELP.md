@@ -8,9 +8,15 @@ Or ask your question in the [Clearinet User Group](https://groups.google.com/gro
 
 ### Encore (in progress)
 Use Add Rule, import a SAZ, or drag Exchanges into Encore to populate its rule list.
+Press minus to move selected rules up or plus to move them down in evaluation order;
+keypad plus/minus work too. Selected rules retain their relative order and stop at the list edges.
+Select a rule to load its match condition, action, and Disable after match setting into
+Rule Editor. With Enable rules checked, edit these values and click Save to update the
+selected rule in memory and its row (when multiple rows are selected, the editor uses the first).
 Press Delete to remove selected rules or Ctrl+X to clear all rules. The row checkboxes
-update each rule's enabled state. Request processing calls Encore's evaluation stub
-at `AutoTamperRequestBefore`; matching and response playback are not implemented yet.
+update each rule's enabled state. Request processing calls Encore at
+`AutoTamperRequestBefore`; the first enabled substring match is highlighted, but response
+playback and disabling after a match are not implemented yet.
 
 ### Log
 Log entries are queued while another tab is selected and displayed when you select Log.

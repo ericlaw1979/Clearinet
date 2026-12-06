@@ -137,6 +137,161 @@ namespace CaptureEngine.Tests
         }
 
         [DataTestMethod]
+        [DataRow(Keys.OemMinus, -1)]
+        [DataRow(Keys.Subtract, -1)]
+        [DataRow(Keys.Oemplus, 1)]
+        [DataRow(Keys.Shift | Keys.Oemplus, 1)]
+        [DataRow(Keys.Add, 1)]
+        public void Reorder_MovesModelAndSameRowAndPreservesPendingEdits(Keys keyCode, int direction)
+        {
+            WithView(view =>
+            {
+                for (int i = 0; i < 3; i++) Invoke(view, "btnAddRule_Click", view, EventArgs.Empty);
+                var rules = Rules(view);
+                var original = rules.ToArray();
+                var list = List(view);
+                var selected = list.Items[1];
+                selected.Selected = selected.Focused = true;
+                var editor = view.Controls["gbRuleEditor"];
+                editor.Controls["cbxMatchCondition"].Text = "pending match";
+                editor.Controls["cbxResponseAction"].Text = "pending action";
+                selected.Checked = false;
+                var key = new KeyEventArgs(keyCode);
+                Invoke(view, "lvRules_KeyDown", list, key);
+                int target = 1 + direction;
+                Assert.AreSame(original[1], rules[target]);
+                Assert.AreSame(original[target], rules[1]);
+                Assert.AreSame(selected, list.Items[target]);
+                Assert.AreSame(selected, list.FocusedItem);
+                Assert.IsTrue(selected.Selected);
+                Assert.IsFalse(selected.Checked);
+                Assert.IsFalse(original[1].IsEnabled);
+                Assert.AreEqual("pending match", editor.Controls["cbxMatchCondition"].Text);
+                Assert.AreEqual("pending action", editor.Controls["cbxResponseAction"].Text);
+                for (int i = 0; i < rules.Count; i++) Assert.AreSame(rules[i], list.Items[i].Tag);
+                Assert.IsTrue(key.Handled);
+                Assert.IsTrue(key.SuppressKeyPress);
+                Invoke(view, "lvRules_KeyDown", list, new KeyEventArgs(keyCode));
+                Assert.AreSame(selected, list.Items[target], "Moving at the edge must not wrap.");
+            });
+        }
+
+        [DataTestMethod]
+        [DataRow(Keys.OemMinus, -1)]
+        [DataRow(Keys.Oemplus, 1)]
+        public void Reorder_MultipleSelectionsKeepRelativeOrderAndStopAtEdges(Keys keyCode, int direction)
+        {
+            WithView(view =>
+            {
+                for (int i = 0; i < 5; i++) Invoke(view, "btnAddRule_Click", view, EventArgs.Empty);
+                var original = Rules(view).ToArray();
+                var list = List(view);
+                list.Items[1].Selected = true;
+                list.Items[2].Selected = true;
+                list.Items[4].Selected = true;
+                Invoke(view, "lvRules_KeyDown", list, new KeyEventArgs(keyCode));
+                var expected = direction < 0
+                    ? new[] { original[1], original[2], original[0], original[4], original[3] }
+                    : new[] { original[0], original[3], original[1], original[2], original[4] };
+                CollectionAssert.AreEqual(expected, Rules(view));
+                Assert.AreEqual(3, list.SelectedItems.Count);
+                for (int i = 0; i < expected.Length; i++) Assert.AreSame(expected[i], list.Items[i].Tag);
+                foreach (int index in new[] { 1, 2, 4 }) Assert.IsTrue(original[index].ViewItem.Selected);
+                foreach (ListViewItem item in list.Items) item.Selected = true;
+                Invoke(view, "lvRules_KeyDown", list, new KeyEventArgs(keyCode));
+                CollectionAssert.AreEqual(expected, Rules(view));
+                foreach (ListViewItem item in list.Items) item.Selected = false;
+                Invoke(view, "lvRules_KeyDown", list, new KeyEventArgs(keyCode));
+                CollectionAssert.AreEqual(expected, Rules(view));
+            });
+        }
+
+        [TestMethod]
+        public void SelectionAndSave_EditOnlySelectedRuleAndRefreshExistingRow()
+        {
+            WithView(view =>
+            {
+                var enabled = (CheckBox)view.Controls["cbEnableEncore"];
+                var editor = view.Controls["gbRuleEditor"];
+                enabled.Checked = true;
+                Assert.IsFalse(editor.Enabled);
+                Invoke(view, "btnAddRule_Click", view, EventArgs.Empty);
+                Invoke(view, "btnAddRule_Click", view, EventArgs.Empty);
+                var rule = Rules(view)[1];
+                rule._sMatch = "original match";
+                rule._sAction = "original action";
+                rule._bDisableAfterMatch = true;
+                rule._headersResponse = new HTTPResponseHeaders();
+                rule._arrResponseBody = new byte[] { 4, 5 };
+                var headers = rule._headersResponse;
+                var body = rule._arrResponseBody;
+                var row = rule.ViewItem;
+                row.Selected = true;
+                Assert.IsTrue(editor.Enabled);
+                Assert.AreEqual("original match", editor.Controls["cbxMatchCondition"].Text);
+                Assert.AreEqual("original action", editor.Controls["cbxResponseAction"].Text);
+                var once = (CheckBox)editor.Controls["cbMatchOnce"];
+                Assert.IsTrue(once.Checked);
+                editor.Controls["cbxMatchCondition"].Text = "saved match";
+                editor.Controls["cbxResponseAction"].Text = "saved action";
+                once.Checked = false;
+                Assert.AreEqual("original match", rule._sMatch);
+                ((Button)editor.Controls["btnSaveRule"]).PerformClick();
+                Assert.AreEqual("saved match", rule._sMatch);
+                Assert.AreEqual("saved action", rule._sAction);
+                Assert.IsFalse(rule._bDisableAfterMatch);
+                Assert.AreEqual("saved match", row.Text);
+                Assert.AreEqual("saved action", row.SubItems[1].Text);
+                Assert.AreSame(row, List(view).Items[1]);
+                Assert.AreSame(headers, rule._headersResponse);
+                Assert.AreSame(body, rule._arrResponseBody);
+                Assert.AreEqual("https://example.com/", Rules(view)[0]._sMatch);
+                Assert.AreEqual("your action here", Rules(view)[0]._sAction);
+                enabled.Checked = false;
+                Assert.IsFalse(editor.Enabled);
+                enabled.Checked = true;
+                Assert.IsTrue(editor.Enabled);
+                row.Selected = false;
+                Assert.IsFalse(editor.Enabled);
+                Assert.AreEqual(string.Empty, editor.Controls["cbxMatchCondition"].Text);
+                Assert.AreEqual(string.Empty, editor.Controls["cbxResponseAction"].Text);
+                Assert.IsFalse(once.Checked);
+                Invoke(view, "btnSaveRule_Click", view, EventArgs.Empty);
+                Assert.AreEqual("saved match", rule._sMatch);
+                Rules(view)[0].ViewItem.Selected = true;
+                Assert.AreEqual("https://example.com/", editor.Controls["cbxMatchCondition"].Text);
+                Assert.AreEqual("your action here", editor.Controls["cbxResponseAction"].Text);
+            });
+        }
+
+        [TestMethod]
+        public void ReorderAndSave_ChangeFirstMatchDuringEvaluation()
+        {
+            WithView(view =>
+            {
+                ((CheckBox)view.Controls["cbEnableEncore"]).Checked = true;
+                var first = new EncoreRule { _sMatch = "example", _sAction = "first" };
+                var second = new EncoreRule { _sMatch = "example.test", _sAction = "second" };
+                Invoke(view, "AddRule", first);
+                Invoke(view, "AddRule", second);
+                var exchange = CreateExchange();
+                view.EvaluateRules(exchange);
+                Assert.AreEqual("example", exchange["ui-encore-match"]);
+                second.ViewItem.Selected = true;
+                Invoke(view, "lvRules_KeyDown", List(view), new KeyEventArgs(Keys.Subtract));
+                exchange = CreateExchange();
+                view.EvaluateRules(exchange);
+                Assert.AreEqual("example.test", exchange["ui-encore-match"]);
+                var editor = view.Controls["gbRuleEditor"];
+                editor.Controls["cbxMatchCondition"].Text = "does-not-match";
+                ((Button)editor.Controls["btnSaveRule"]).PerformClick();
+                exchange = CreateExchange();
+                view.EvaluateRules(exchange);
+                Assert.AreEqual("example", exchange["ui-encore-match"]);
+            });
+        }
+
+        [DataTestMethod]
         [DataRow(false)]
         [DataRow(true)]
         public void AutoTamperRequestBefore_PreservesRequestProcessing(bool encoreLoaded)
@@ -193,6 +348,7 @@ namespace CaptureEngine.Tests
             ExceptionDispatchInfo failure = null;
             var thread = new Thread(() =>
             {
+                bool enabled = CApp.Prefs.GetBoolPref("app.encore.enabled");
                 try
                 {
                     using (var view = new EncoreView())
@@ -204,6 +360,10 @@ namespace CaptureEngine.Tests
                 catch (Exception exception)
                 {
                     failure = ExceptionDispatchInfo.Capture(exception);
+                }
+                finally
+                {
+                    CApp.Prefs.SetBoolPref("app.encore.enabled", enabled);
                 }
             });
             thread.SetApartmentState(ApartmentState.STA);

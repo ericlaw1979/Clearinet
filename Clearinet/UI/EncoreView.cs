@@ -11,6 +11,7 @@ namespace Clearinet.UI
         private ReaderWriterLockSlim _rwlRuleLock = new ReaderWriterLockSlim();
         private List<EncoreRule> _listRules = new List<EncoreRule>();
         private bool _bEncoreEnabled = false;
+        private bool _bReorderingRules;
 
         public EncoreView()
         {
@@ -20,6 +21,7 @@ namespace Clearinet.UI
 
             _bEncoreEnabled = cbEnableEncore.Checked = bEnabled;
             cbEnableLatency.Checked = bLatencyEnabled;
+            UpdateRuleEditor();
         }
 
         private void lvRules_DragDrop(object sender, DragEventArgs e)
@@ -51,8 +53,9 @@ namespace Clearinet.UI
         private void cbEnableEncore_CheckedChanged(object sender, System.EventArgs e)
         {
             _bEncoreEnabled = cbEnableEncore.Checked;
+            cbEnableEncore.ForeColor = _bEncoreEnabled ? System.Drawing.Color.Green : System.Drawing.Color.Red;
             CApp.Prefs.SetBoolPref("app.encore.enabled", _bEncoreEnabled);
-            gbRuleEditor.Enabled = _bEncoreEnabled;
+            gbRuleEditor.Enabled = _bEncoreEnabled && lvRules.SelectedItems.Count > 0;
         }
 
         private void btnImportForPlayback_Click(object sender, System.EventArgs e)
@@ -91,16 +94,27 @@ namespace Clearinet.UI
         internal void EvaluateRules(Exchange XC)
         {
             if (!_bEncoreEnabled) return;
+
             // TODO: Evaluate the enabled rules and apply matching actions before sending the request.
-            foreach (var rule in _listRules)
+
+            try
             {
-                if (!rule.IsEnabled) continue;
-                if (XC.fullUrl.Contains(rule._sMatch))
+                _rwlRuleLock.EnterReadLock();
+
+                foreach (var rule in _listRules)
                 {
-                    XC["ui-backcolor"] = "LightPink";
-                    XC["ui-encore-match"] = rule._sMatch;
-                    break;
+                    if (!rule.IsEnabled) continue;
+                    if (XC.fullUrl.Contains(rule._sMatch))
+                    {
+                        XC["ui-backcolor"] = "LightPink";
+                        XC["ui-encore-match"] = rule._sMatch;
+                        break;
+                    }
                 }
+            }
+            finally
+            {
+                _rwlRuleLock.ExitReadLock();
             }
         }
 
@@ -142,18 +156,99 @@ namespace Clearinet.UI
             if (lvRules.SelectedItems.Count == 0)
             {
                 cbxMatchCondition.Text = cbxResponseAction.Text = string.Empty;
+                cbMatchOnce.Checked = false;
                 gbRuleEditor.Enabled = false;
                 return;
             }
-            ListViewItem oLVI = lvRules.SelectedItems[0];
-            cbxMatchCondition.Text = oLVI.Text;
-            cbxResponseAction.Text = oLVI.SubItems[1].Text;
+            var rule = (EncoreRule)lvRules.SelectedItems[0].Tag;
+            _rwlRuleLock.EnterReadLock();
+            try
+            {
+                cbxMatchCondition.Text = rule._sMatch;
+                cbxResponseAction.Text = rule._sAction;
+                cbMatchOnce.Checked = rule._bDisableAfterMatch;
+            }
+            finally
+            {
+                _rwlRuleLock.ExitReadLock();
+            }
             gbRuleEditor.Enabled = cbEnableEncore.Checked;
         }
 
         private void lvRules_SelectedIndexChanged(object sender, EventArgs e)
         {
-            UpdateRuleEditor();
+            if (!_bReorderingRules) UpdateRuleEditor();
+        }
+
+        private void btnSaveRule_Click(object sender, EventArgs e)
+        {
+            if (lvRules.SelectedItems.Count == 0) return;
+            var rule = (EncoreRule)lvRules.SelectedItems[0].Tag;
+            _rwlRuleLock.EnterWriteLock();
+            try
+            {
+                rule._sMatch = cbxMatchCondition.Text;
+                rule._sAction = cbxResponseAction.Text;
+                rule._bDisableAfterMatch = cbMatchOnce.Checked;
+            }
+            finally
+            {
+                _rwlRuleLock.ExitWriteLock();
+            }
+            UpdateRuleViewItem(rule);
+        }
+
+        private void MoveSelectedRules(int direction)
+        {
+            var selectedItems = new List<ListViewItem>();
+            var selectedRules = new HashSet<EncoreRule>();
+            foreach (ListViewItem item in lvRules.SelectedItems)
+            {
+                selectedItems.Add(item);
+                selectedRules.Add((EncoreRule)item.Tag);
+            }
+            if (selectedItems.Count == 0) return;
+            if (direction > 0) selectedItems.Reverse();
+
+            var moves = new List<KeyValuePair<ListViewItem, int>>();
+            _rwlRuleLock.EnterWriteLock();
+            try
+            {
+                foreach (var item in selectedItems)
+                {
+                    var rule = (EncoreRule)item.Tag;
+                    int index = _listRules.IndexOf(rule);
+                    int target = index + direction;
+                    if (target < 0 || target >= _listRules.Count || selectedRules.Contains(_listRules[target])) continue;
+                    _listRules[index] = _listRules[target];
+                    _listRules[target] = rule;
+                    moves.Add(new KeyValuePair<ListViewItem, int>(item, target));
+                }
+            }
+            finally
+            {
+                _rwlRuleLock.ExitWriteLock();
+            }
+
+            var focusedItem = lvRules.FocusedItem;
+            _bReorderingRules = true;
+            lvRules.BeginUpdate();
+            try
+            {
+                foreach (var move in moves)
+                {
+                    lvRules.Items.Remove(move.Key);
+                    lvRules.Items.Insert(move.Value, move.Key);
+                }
+                foreach (var item in selectedItems) item.Selected = true;
+                if (focusedItem != null) focusedItem.Focused = true;
+                (focusedItem ?? selectedItems[0]).EnsureVisible();
+            }
+            finally
+            {
+                lvRules.EndUpdate();
+                _bReorderingRules = false;
+            }
         }
 
         private void lvRules_KeyDown(object sender, KeyEventArgs e)
@@ -208,15 +303,15 @@ namespace Clearinet.UI
                 e.Handled = e.SuppressKeyPress = true;
                 return;
             }
-            if (e.KeyData == Keys.OemMinus)
+            if (!e.Control && !e.Alt && (e.KeyCode == Keys.OemMinus || e.KeyCode == Keys.Subtract))
             {
-                // TODO: Promote rule
+                MoveSelectedRules(-1);
                 e.Handled = e.SuppressKeyPress = true;
                 return;
             }
-            if (e.KeyData == Keys.Oemplus)
+            if (!e.Control && !e.Alt && (e.KeyCode == Keys.Oemplus || e.KeyCode == Keys.Add))
             {
-                // TODO: Demote rule
+                MoveSelectedRules(1);
                 e.Handled = e.SuppressKeyPress = true;
                 return;
             }
