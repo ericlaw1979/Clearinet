@@ -6,6 +6,12 @@ For now, the [Fiddler Book](https://fiddlerbook.com) might be useful for your ne
 
 Or ask your question in the [Clearinet User Group](https://groups.google.com/group/clearinet).
 
+### Encore (in progress)
+Use Add Rule, import a SAZ, or drag Exchanges into Encore to populate its rule list.
+Press Delete to remove selected rules or Ctrl+X to clear all rules. The row checkboxes
+update each rule's enabled state. Request processing calls Encore's evaluation stub
+at `AutoTamperRequestBefore`; matching and response playback are not implemented yet.
+
 ### Log
 Log entries are queued while another tab is selected and displayed when you select Log.
 Each row starts with a light-gray `HH:mm:ss` timestamp captured when the entry is queued.

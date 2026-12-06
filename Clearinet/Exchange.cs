@@ -598,6 +598,7 @@ namespace Clearinet
                 case ExchangeState.AutoTamperRequestBefore:
                     Timers.ClientDoneRequest = DateTime.Now;
 
+                    CApp.oEncore?.EvaluateRules(this);
                     CApp.oExtensions.CallAutoTamperRequestBefore(this);
                     CApp.UIInvokeAsync(() =>
                     {

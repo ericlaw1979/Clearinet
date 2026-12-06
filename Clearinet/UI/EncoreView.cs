@@ -10,6 +10,7 @@ namespace Clearinet.UI
         // The list of Rules.
         private ReaderWriterLockSlim _rwlRuleLock = new ReaderWriterLockSlim();
         private List<EncoreRule> _listRules = new List<EncoreRule>();
+        private bool _bEncoreEnabled = false;
 
         public EncoreView()
         {
@@ -17,7 +18,7 @@ namespace Clearinet.UI
             bool bEnabled = CApp.Prefs.GetBoolPref("app.encore.enabled");
             var bLatencyEnabled = CApp.Prefs.GetBoolPref("app.encore.latency_enabled");
 
-            cbEnableEncore.Checked = bEnabled;
+            _bEncoreEnabled = cbEnableEncore.Checked = bEnabled;
             cbEnableLatency.Checked = bLatencyEnabled;
         }
 
@@ -49,9 +50,9 @@ namespace Clearinet.UI
 
         private void cbEnableEncore_CheckedChanged(object sender, System.EventArgs e)
         {
-            var bEnabled = cbEnableEncore.Checked;
-            CApp.Prefs.SetBoolPref("app.encore.enabled", bEnabled);
-            gbRuleEditor.Enabled = bEnabled;
+            _bEncoreEnabled = cbEnableEncore.Checked;
+            CApp.Prefs.SetBoolPref("app.encore.enabled", _bEncoreEnabled);
+            gbRuleEditor.Enabled = _bEncoreEnabled;
         }
 
         private void btnImportForPlayback_Click(object sender, System.EventArgs e)
@@ -66,8 +67,41 @@ namespace Clearinet.UI
 
         private void btnAddRule_Click(object sender, EventArgs e)
         {
-            var item = lvRules.Items.Add("https://example.com/");
-            item.SubItems.Add($"your action here");
+            AddRule(new EncoreRule
+            {
+                _sMatch = "https://example.com/",
+                _sAction = "your action here"
+            });
+        }
+
+        private void AddRule(EncoreRule ER)
+        {
+            _rwlRuleLock.EnterWriteLock();
+            try
+            {
+                _listRules.Add(ER);
+            }
+            finally
+            {
+                _rwlRuleLock.ExitWriteLock();
+            }
+            UpdateRuleViewItem(ER);
+        }
+
+        internal void EvaluateRules(Exchange XC)
+        {
+            if (!_bEncoreEnabled) return;
+            // TODO: Evaluate the enabled rules and apply matching actions before sending the request.
+            foreach (var rule in _listRules)
+            {
+                if (!rule.IsEnabled) continue;
+                if (XC.fullUrl.Contains(rule._sMatch))
+                {
+                    XC["ui-backcolor"] = "LightPink";
+                    XC["ui-encore-match"] = rule._sMatch;
+                    break;
+                }
+            }
         }
 
         private void actGenerateRulesForSAZ(string sFilename)
@@ -95,12 +129,12 @@ namespace Clearinet.UI
             ER._sAction = $"Return HTTP/{xc.ResponseHeaders.StatusCode} ({xc?.ResponseBody?.Length ?? 0} bytes)";
             ER._headersResponse = xc.ResponseHeaders.Clone();
             ER._arrResponseBody = xc.ResponseBody.FastClone();
-            UpdateRuleViewItem(ER);
+            AddRule(ER);
         }
 
         private void btnGroup_Click(object sender, EventArgs e)
         {
-
+            // NYI: grouping isn't strictly needed for this feature.
         }
 
         private void UpdateRuleEditor()
@@ -126,16 +160,49 @@ namespace Clearinet.UI
         {
             if (e.KeyCode == Keys.Delete)
             {
+                var selectedItems = new List<ListViewItem>();
                 foreach (ListViewItem item in lvRules.SelectedItems)
+                {
+                    selectedItems.Add(item);
+                }
+                _rwlRuleLock.EnterWriteLock();
+                try
+                {
+                    foreach (var item in selectedItems)
+                    {
+                        var rule = (EncoreRule)item.Tag;
+                        _listRules.Remove(rule);
+                        rule.ViewItem = null;
+                    }
+                }
+                finally
+                {
+                    _rwlRuleLock.ExitWriteLock();
+                }
+                foreach (var item in selectedItems)
                 {
                     lvRules.Items.Remove(item);
                 }
+                UpdateRuleEditor();
                 e.Handled = e.SuppressKeyPress = true;
                 return;
             }
 
             if (e.KeyData == (Keys.X | Keys.Control))
             {
+                _rwlRuleLock.EnterWriteLock();
+                try
+                {
+                    foreach (var rule in _listRules)
+                    {
+                        rule.ViewItem = null;
+                    }
+                    _listRules.Clear();
+                }
+                finally
+                {
+                    _rwlRuleLock.ExitWriteLock();
+                }
                 lvRules.Items.Clear();
                 UpdateRuleEditor();
                 e.Handled = e.SuppressKeyPress = true;
@@ -143,13 +210,13 @@ namespace Clearinet.UI
             }
             if (e.KeyData == Keys.OemMinus)
             {
-                // Promote rule
+                // TODO: Promote rule
                 e.Handled = e.SuppressKeyPress = true;
                 return;
             }
             if (e.KeyData == Keys.Oemplus)
             {
-                // Demote rule
+                // TODO: Demote rule
                 e.Handled = e.SuppressKeyPress = true;
                 return;
             }
@@ -162,16 +229,40 @@ namespace Clearinet.UI
             lvRules.Columns[2].Width = bLatencyEnabled ? 100 : 0;
         }
 
+        private void lvRules_ItemChecked(object sender, ItemCheckedEventArgs e)
+        {
+            if (!(e.Item.Tag is EncoreRule rule)) return;
+            _rwlRuleLock.EnterWriteLock();
+            try
+            {
+                rule.IsEnabled = e.Item.Checked;
+            }
+            finally
+            {
+                _rwlRuleLock.ExitWriteLock();
+            }
+        }
+
         internal void UpdateRuleViewItem(EncoreRule ER)
         {
             if (null == ER.ViewItem)
             {
-                var item = lvRules.Items.Add(ER._sMatch);
-                item.Checked = ER.IsEnabled;
+                var item = new ListViewItem(ER._sMatch);
                 item.SubItems.Add(ER._sAction);
                 item.SubItems.Add(ER._msLatency.ToString());
                 item.SubItems.Add(ER.sRuleComment);
+                item.Checked = ER.IsEnabled;
                 item.Tag = ER;
+                ER.ViewItem = item;
+                lvRules.Items.Add(item);
+            }
+            else
+            {
+                ER.ViewItem.Text = ER._sMatch;
+                ER.ViewItem.SubItems[1].Text = ER._sAction;
+                ER.ViewItem.SubItems[2].Text = ER._msLatency.ToString();
+                ER.ViewItem.SubItems[3].Text = ER.sRuleComment;
+                ER.ViewItem.Checked = ER.IsEnabled;
             }
         }
     }
