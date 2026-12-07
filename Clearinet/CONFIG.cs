@@ -34,6 +34,8 @@ namespace Clearinet
         internal static readonly Color COLOR_DARK_DEFAULT_DISABLEDEDIT = ColorTranslator.FromHtml("#0A252C");
         internal static Color COLOR_DATA_RESPONSE = Color.DeepSkyBlue; // Color.OrangeRed; // ColorTranslator.FromHtml("#97F275");
 
+        internal static Color COLOR_LOADED_FROM_SAZ = ColorTranslator.FromHtml("#F2FFF0");
+
         /// <summary>
         /// Background color for Exchanges responded to by by Encore.
         /// </summary>

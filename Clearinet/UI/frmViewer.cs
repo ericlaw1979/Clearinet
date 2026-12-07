@@ -1660,31 +1660,36 @@ namespace Clearinet
 
         private void AddFormatting(ListViewItem lvi, Exchange xc)
         {
+            if (xc["ui-backcolor"] is string sBackColor)
             {
-                if (xc["ui-backcolor"] is string sColor)
+                try
                 {
-                    try
-                    {
-                        Color c = ColorTranslator.FromHtml(sColor);
-                        lvi.BackColor = c;
-                    }
-                    catch { }
+                    Color c = ColorTranslator.FromHtml(sBackColor);
+                    lvi.BackColor = c;
+                }
+                catch { }
+            }
+            else
+            {
+                if (xc.BitFlags.HasFlag(ExchangeFlags.LoadedFromSAZ))
+                {
+                    lvi.BackColor = CONFIG.COLOR_LOADED_FROM_SAZ;
                 }
             }
+
+
+            if (xc["ui-color"] is string sColor)
             {
-                if (xc["ui-color"] is string sColor)
+                try
                 {
-                    try
-                    {
-                        Color c = ColorTranslator.FromHtml(sColor);
-                        lvi.ForeColor = c;
-                    }
-                    catch { }
+                    Color c = ColorTranslator.FromHtml(sColor);
+                    lvi.ForeColor = c;
                 }
-                else
-                {
-                    lvi.ForeColor = CONFIG.GetExchangeColor(xc);
-                }
+                catch { }
+            }
+            else
+            {
+                lvi.ForeColor = CONFIG.GetExchangeColor(xc);
             }
 
             // TODO: PERF: we should consider caching font style variations.
