@@ -869,17 +869,29 @@ namespace Clearinet
                 return AddBoundColumn(sTitle, iWidth, ColumnSortType.Text, (x) => x.ResponseHeaders?[sName]);
 
             }
-            //   else if (sBoundDataField.OICStartsWith("@calc."))  // TODO: also @timers.
-            //   {
-            //              var sName = sBoundDataField.TrimBefore('.');
-            //            return AddBoundColumn(sTitle, iWidth, ColumnSortType.Text, (x) =>  /* tokens */;
-            //   }
+            else if (sBoundDataField.OICStartsWith("@timers."))
+            {
+                var sName = sBoundDataField.TrimBefore('.');
+                Func<Exchange, string> getTimerValue = ExchangeTimers.TimerGetters[sName];
+                ColumnSortType cst = ColumnSortType.DateTime;
+                if (sName.OICEqualsAny("TCPConnect", "HTTPSHandshake", "DNS", "GatewayDetermination", "DNS")) cst = ColumnSortType.Numeric;
+                return AddBoundColumn(sTitle, iWidth, cst, getTimerValue);
+            }
+            else if (sBoundDataField.OICStartsWith("@calc."))
+            {
+                var sName = sBoundDataField.TrimBefore('.');
+                Func<Exchange, string> getValue = Exchange.SimpleGetters[sName];
+                ColumnSortType cst = ColumnSortType.Numeric;
+                return AddBoundColumn(sTitle, iWidth, cst, getValue);
+            }
+
+            // If there's no @-prefix, then the string is treated as the name of an Exchange flag.
             return AddBoundColumn(sTitle, iWidth, ColumnSortType.Text, (x) => x[sBoundDataField]);
         }
 
         /// <summary>
         /// Adds a column the user asked for (the "Add columns..." dialog or QuickExec "cols add"). Unlike columns added by
-        /// scripts, which recreate theirs on every start, these are saved by GetUserColumns and restored by ApplyUserColumns.
+        /// scripts, which recreate columns on every start, these are saved by GetUserColumns and restored by ApplyUserColumns.
         /// </summary>
         internal ColumnHeader AddUserColumn(string sTitle, int iWidth, string sBoundDataField)
         {

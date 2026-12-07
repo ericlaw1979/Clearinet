@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -921,9 +922,12 @@ namespace Clearinet
             return Parser.DecodeBodyFromHeaders(ResponseHeaders, ResponseBody);
         }
 
-        // TODO: Move this somewhere sane. But that'll entail moving GetEncodingTokens, etc.
-        // Return a decoded body given a set of headers.
-
+        internal static readonly Dictionary<string, Func<Exchange, string>> SimpleGetters =
+     new Dictionary<string, Func<Exchange, string>>(StringComparer.OrdinalIgnoreCase)
+     {
+         ["RequestSize"] = x => (x.RequestHeaders.ToByteArray(true).Length + (x.RequestBody?.Length ?? 0)).ToString("N0"),
+         ["RequestBodySize"] = x => x.RequestBody.HasData() ? x.RequestBody.Length.ToString("N0") : "0"
+     };
 
         public ExchangeTimers Timers = new ExchangeTimers();
 

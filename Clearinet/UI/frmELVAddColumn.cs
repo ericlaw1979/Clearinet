@@ -1,4 +1,5 @@
-﻿using System.Windows.Forms;
+﻿using System.Linq;
+using System.Windows.Forms;
 
 namespace Clearinet
 {
@@ -8,11 +9,35 @@ namespace Clearinet
         AutoCompleteStringCollection acscResponseHeaderNames = new AutoCompleteStringCollection();
         AutoCompleteStringCollection acscExchangeFlags = new AutoCompleteStringCollection();
 
+        ComboBox cbxNamedFields;
+
         public frmELVAddColumn()
         {
             InitializeComponent();
             Win32UI.SetCueText(txtName, "flag or header name");
             Win32UI.SetCueText(txtTitle, "title of the column");
+
+
+            // TODO: =================== put thi sin the designer ==================
+
+            txtName.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+            txtName.AutoCompleteSource = AutoCompleteSource.CustomSource;
+
+            cbxNamedFields = new ComboBox();
+            cbxNamedFields.DropDownStyle = ComboBoxStyle.DropDownList;
+            cbxNamedFields.Location = txtName.Location;
+            cbxNamedFields.Width = txtName.Width;
+            cbxNamedFields.Anchor = (AnchorStyles.Right | AnchorStyles.Left | AnchorStyles.Top);
+            cbxNamedFields.SelectedIndexChanged += (s, ev) =>
+            {
+                txtName.Text = cbxNamedFields.SelectedItem.ToString();
+                if (!txtTitle.Text.HasText()) txtTitle.Text = txtName.Text;
+            };
+            cbxNamedFields.Visible = false;
+            cbxNamedFields.TabIndex = txtName.TabIndex;
+            this.Controls.Add(cbxNamedFields);
+            // /end TODO: =================== put thi sin the designer ==================
+
 
             var sPopularRequestHeaders = CApp.Prefs.GetStringPref("lists.common_request_headers", DEFAULTS.sPopularRequestHeaders);
             var sPopularResponseHeaders = CApp.Prefs.GetStringPref("lists.common_response_headers", DEFAULTS.sPopularResponseHeaders);
@@ -38,17 +63,34 @@ namespace Clearinet
         private void btnAdd_Click(object sender, System.EventArgs e)
         {
             string sSource;
-            if (cbxSource.SelectedIndex == 0)
-                sSource = "@request.";
-            else if (cbxSource.SelectedIndex == 1)
-                sSource = "@response.";
-            else
-                sSource = string.Empty;
+            switch (cbxSource.SelectedIndex)
+            {
+                case 0:
+                    sSource = "@request.";
+                    break;
+                case 1:
+                    sSource = "@response.";
+                    break;
+                case 2:
+                    // Exchange flags don't have a prefix, just the name of the flag.
+                    sSource = string.Empty;
+                    break;
+                case 3:
+                    sSource = "@timers.";
+                    break;
+                case 4:
+                    sSource = "@calc.";
+                    break;
+                default:
+                    sSource = string.Empty;
+                    break;
+            }
 
             sSource += txtName.Text.Trim();
 
             CApp.UI.lvExchanges.AddUserColumn(txtTitle.Text, (int)udWidth.Value, sSource);
             txtName.Text = txtTitle.Text = string.Empty;
+            cbxNamedFields.SelectedItem = null;
             txtName.Focus();
             udWidth.Value = 60;
         }
@@ -97,23 +139,35 @@ namespace Clearinet
 
         private void cbxSource_SelectedIndexChanged(object sender, System.EventArgs e)
         {
-            if (cbxSource.SelectedIndex == 0)
+            switch (cbxSource.SelectedIndex)
             {
-                txtName.AutoCompleteCustomSource = acscRequestHeaderNames;
-                txtName.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
-                txtName.AutoCompleteSource = AutoCompleteSource.CustomSource;
-            }
-            else if (cbxSource.SelectedIndex == 1)
-            {
-                txtName.AutoCompleteCustomSource = acscResponseHeaderNames;
-                txtName.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
-                txtName.AutoCompleteSource = AutoCompleteSource.CustomSource;
-            }
-            else if (cbxSource.SelectedIndex == 2)
-            {
-                txtName.AutoCompleteCustomSource = acscExchangeFlags;
-                txtName.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
-                txtName.AutoCompleteSource = AutoCompleteSource.CustomSource;
+                case 0:
+                    txtName.AutoCompleteCustomSource = acscRequestHeaderNames;
+
+                    txtName.Visible = true; cbxNamedFields.Visible = !txtName.Visible;
+                    break;
+                case 1:
+                    txtName.AutoCompleteCustomSource = acscResponseHeaderNames;
+
+                    txtName.Visible = true; cbxNamedFields.Visible = !txtName.Visible;
+                    break;
+                case 2:
+                    txtName.AutoCompleteCustomSource = acscExchangeFlags;
+
+                    txtName.Visible = true; cbxNamedFields.Visible = !txtName.Visible;
+                    break;
+                case 3:  // show dropdownlist of timers
+                    cbxNamedFields.Items.Clear();
+                    cbxNamedFields.Items.AddRange(ExchangeTimers.TimerGetters.Keys.ToArray<object>());
+
+                    txtName.Visible = false; cbxNamedFields.Visible = !txtName.Visible;
+                    break;
+                case 4:  // show dropdownlist of calculated values
+                    cbxNamedFields.Items.Clear();
+                    cbxNamedFields.Items.AddRange(Exchange.SimpleGetters.Keys.ToArray<object>());
+
+                    txtName.Visible = false; cbxNamedFields.Visible = !txtName.Visible;
+                    break;
             }
         }
     }

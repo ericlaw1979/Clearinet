@@ -98,7 +98,9 @@
             this.cbxSource.Items.AddRange(new object[] {
             "Request Headers",
             "Response Headers",
-            "Exchange Flags"});
+            "Exchange Flags",
+            "Timers",
+            "Miscellaneous"});
             this.cbxSource.Location = new System.Drawing.Point(12, 36);
             this.cbxSource.Name = "cbxSource";
             this.cbxSource.Size = new System.Drawing.Size(209, 24);

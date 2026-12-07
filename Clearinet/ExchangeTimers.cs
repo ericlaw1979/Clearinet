@@ -110,6 +110,28 @@ namespace Clearinet
             ClientDoneResponse = dtNow;
         }
 
+        internal static readonly Dictionary<string, Func<Exchange, string>> TimerGetters =
+            new Dictionary<string, Func<Exchange, string>>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["TCPConnect"] = x => x.Timers?.TCPConnectTime.ToString(),
+                ["HTTPSHandshake"] = x => x.Timers?.HTTPSHandshakeTime.ToString(),
+                ["DNS"] = x => x.Timers?.DNSTime.ToString(),
+                ["GatewayDetermination"] = x => x.Timers?.GatewayDeterminationTime.ToString(),
+
+                [nameof(ExchangeTimers.ClientConnected)] = x => x.Timers?.ClientConnected.ToString(),
+                [nameof(ExchangeTimers.ClientBeginRequest)] = x => x.Timers?.ClientBeginRequest.ToString(),
+                [nameof(ExchangeTimers.ProxyGotRequestHeaders)] = x => x.Timers?.ProxyGotRequestHeaders.ToString(),
+                [nameof(ExchangeTimers.ClientDoneRequest)] = x => x.Timers?.ClientDoneRequest.ToString(),
+                [nameof(ExchangeTimers.ServerConnected)] = x => x.Timers?.ServerConnected.ToString(),
+                [nameof(ExchangeTimers.ProxyBeginRequest)] = x => x.Timers?.ProxyBeginRequest.ToString(),
+                [nameof(ExchangeTimers.ProxyDoneRequest)] = x => x.Timers?.ProxyDoneRequest.ToString(),
+                [nameof(ExchangeTimers.ServerBeginResponse)] = x => x.Timers?.ServerBeginResponse.ToString(),
+                [nameof(ExchangeTimers.ProxyGotResponseHeaders)] = x => x.Timers?.ProxyGotResponseHeaders.ToString(),
+                [nameof(ExchangeTimers.ServerDoneResponse)] = x => x.Timers?.ServerDoneResponse.ToString(),
+                [nameof(ExchangeTimers.ClientBeginResponse)] = x => x.Timers?.ClientBeginResponse.ToString(),
+                [nameof(ExchangeTimers.ClientDoneResponse)] = x => x.Timers?.ClientDoneResponse.ToString(),
+            };
+
         public NetTimestamps ClientReads
         {
             get
