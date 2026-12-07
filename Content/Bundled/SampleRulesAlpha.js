@@ -23,9 +23,9 @@ import Clearinet;
 // Check out this handy page of examples and instructions: 
 //     https://github.com/ericlaw1979/Clearinet/blob/main/Docs/SCRIPT_EXAMPLES.md
 
-// Further examples can be found within https://gist.github.com/ericlaw1979, but they will
-// require light customization to work in Clearinet; see the SCRIPT_EXAMPLES.md file
-// for help.
+// Further examples targeting legacy Fiddler Classic scripting can be found within
+// https://gist.github.com/ericlaw1979, but they will require light customization to
+// work in Clearinet; see the SCRIPT_EXAMPLES.md file for help on porting.
 
 // JScript.NET Reference:
 // https://learn.microsoft.com/en-us/dotnet/api/microsoft.jscript?view=netframework-4.8.1
@@ -92,14 +92,7 @@ class Handlers
     public static RulesOption("Request &Chinese Content")
     var m_RequestChinese: boolean = false;
     
-    RulesOption("Some Random Toggler&2")
-    BindPref("demoscript.randomToggle#2")
-    public static var bRandomToggler2: boolean;
-
-    RulesOption("A Persisted String...")
-    BindPref("demoscript.user_persisted_string")
-    public static var sString: String = "default value from script";
-
+    // Add a Toolbar button
     BindUIButton("SingleBrowserMode \uD83D\uDC40", "Launches a browser pointed at the Clearinet proxy.")
     public static function LaunchSingleInstance() {
         var proxyServer = '127.0.0.1:'+ CONFIG.ListenPort;
@@ -114,11 +107,13 @@ class Handlers
             + proxyServer + '" --proxy-bypass-list="<-loopback>" about:blank');
     }
 
+    // Add a codec to the Textransform tool. This example is trivial, simply uppercasing the input string.
     public static BindTextCodec("to UPPERCASE")
     function codecToUpper(input: String): String {
         return input.ToUpper();
     }
-     
+
+    // Add a column to the Exchanges list view that shows the Content-Encoding header from the response.
     BindUIColumn("Content-Encoding", false)
     public static function FillCTColumn(xc: Exchange): String {
         if (xc.bHasResponse) return xc.ResponseHeaders["Content-Encoding"];
@@ -174,9 +169,16 @@ class Handlers
     RulesStringValue(18, "&Custom...", "%CUSTOM%")
     public static var sUserAgentOverride: String = null;
 
+    RulesOption("Some Random Toggler&2")
+    BindPref("demoscript.randomToggle#2")
+    public static var bRandomToggler2: boolean;
 
-// Use BindUITab to add a new tab to the main window. The tab will be called "Flags" and will contain a fixed-width, no-wrap, no-link text area.
-// The HIDDEN token hides this tab until the user selects it from the Extra Tabs menu.
+    RulesOption("A Persisted String...")
+    BindPref("demoscript.user_persisted_string")
+    public static var sString: String = "default value from script";
+
+    // Use BindUITab to add a new tab to the main window. The tab will be called "Flags" and will contain a fixed-width, no-wrap, no-link text area.
+    // The HIDDEN token hides this tab until the user selects it from the Extra Tabs menu.
     BindUITab("Flags", "<fixedwidth><nowrap><nolink><hidden>")
     public static function FlagsReport(arrXC: Exchange[]): String {
         var sbOut: System.Text.StringBuilder = new System.Text.StringBuilder();
@@ -232,7 +234,7 @@ class Handlers
     }
 
     static function OnBeforeShutdown(): boolean {
-        if (!bCanClose) CApp.alert("Close is disallowed. QuickExec 'sesame' to unlock");
+        if (!bCanClose) CApp.alert('Close is disallowed. Use the toolbar button or QuickExec "sesame" to unlock.');
         return bCanClose;
     }
 
