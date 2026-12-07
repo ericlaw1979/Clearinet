@@ -1152,9 +1152,11 @@ namespace Clearinet
 
             switch (_sortType)
             {
-                // ISSUE: Does this support NumberStyles.AllowThousands | NumberStyles.AllowLeadingSign?
+                // ISSUE: Does this support NumberStyles.AllowThousands | NumberStyles.AllowLeadingSign? 
+                // What about trailing % symbols?
+                // For 0.1.4 switched from decimal to double because it's afaster?
                 case ColumnSortType.Numeric:
-                    if (decimal.TryParse(textX, out decimal numX) && decimal.TryParse(textY, out decimal numY))
+                    if (double.TryParse(textX, out double numX) && double.TryParse(textY, out double numY))
                     {
                         compareResult = numX.CompareTo(numY);
                     }

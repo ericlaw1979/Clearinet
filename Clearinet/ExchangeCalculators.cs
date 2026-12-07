@@ -34,13 +34,16 @@ namespace Clearinet
                  ["ElapsedMS"] = xc => Elapsed(xc.Timers.ClientBeginRequest, xc.Timers.ClientDoneResponse),
                  ["DownloadMS"] = xc => Elapsed(xc.Timers.ServerBeginResponse, xc.Timers.ServerDoneResponse),
                  ["CompressionSavings"] = xc => CompressionSavings(xc).ToString("N0"),
-                 ["Compression%"] = xc => CompressionSavingsPct(xc).ToString("N2")
+                 ["Compression%"] = xc => CompressionSavingsPct(xc).ToString("N1")
              };
 
         private static int CompressionSavings(Exchange xc)
         {
             if (!xc.ResponseBody.HasData()) return 0;
-            if (true != xc.ResponseHeaders?.Exists("Content-Encoding")) return 0; // Issue: Technically, we could do compression with Transfer-Encoding, but that's rare.
+            // Issue: Technically, we could do compression with Transfer-Encoding, but that's rare.
+            // Similarly, we are counting Transfer-Encoding: chunked overhead as a drag on savings, but arguably that's justified
+            // because we may only be using chunking because the server is compressing on the fly.
+            if (true != xc.ResponseHeaders?.Exists("Content-Encoding")) return 0;
             int iLen = xc.ResponseBody.Length;
             int iUncompressedLen = Parser.DecodeBodyFromHeaders(xc.ResponseHeaders, xc.ResponseBody).Length;
             return iUncompressedLen - iLen;
@@ -48,9 +51,11 @@ namespace Clearinet
         private static float CompressionSavingsPct(Exchange xc)
         {
             if (!xc.ResponseBody.HasData()) return 0;
-            int iSavings = CompressionSavings(xc);
-            if (iSavings == 0) return 0;
-            return (100f * iSavings / (iSavings + xc.ResponseBody.Length));
+            int cbSavings = CompressionSavings(xc);
+            if (cbSavings == 0) return 0;
+
+            float cbOriginal = xc.ResponseBody.Length + cbSavings;
+            return (cbSavings / cbOriginal) * 100f;
         }
 
         private static string Elapsed(DateTime start, DateTime end)

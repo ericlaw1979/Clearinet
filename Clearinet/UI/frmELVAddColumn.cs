@@ -89,7 +89,8 @@ namespace Clearinet
 
             sSource += txtName.Text.Trim();
 
-            CApp.UI.lvExchanges.AddUserColumn(txtTitle.Text, (int)udWidth.Value, sSource);
+            var col = CApp.UI.lvExchanges.AddUserColumn(txtTitle.Text, (int)udWidth.Value, sSource);
+            col.DisplayIndex = 1;  // put it right after the id column
             txtName.Text = txtTitle.Text = string.Empty;
             cbxNamedFields.SelectedItem = null;
             txtName.Focus();
