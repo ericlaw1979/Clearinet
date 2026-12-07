@@ -18,7 +18,7 @@ namespace Clearinet
             Win32UI.SetCueText(txtTitle, "title of the column");
 
 
-            // TODO: =================== put thi sin the designer ==================
+            // TODO: =================== put this in the designer ==================
 
             txtName.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
             txtName.AutoCompleteSource = AutoCompleteSource.CustomSource;
@@ -26,17 +26,18 @@ namespace Clearinet
             cbxNamedFields = new ComboBox();
             cbxNamedFields.DropDownStyle = ComboBoxStyle.DropDownList;
             cbxNamedFields.Location = txtName.Location;
-            cbxNamedFields.Width = txtName.Width;
+            cbxNamedFields.Size = txtName.Size;
+            cbxNamedFields.Font = txtName.Font;
             cbxNamedFields.Anchor = (AnchorStyles.Right | AnchorStyles.Left | AnchorStyles.Top);
             cbxNamedFields.SelectedIndexChanged += (s, ev) =>
             {
-                txtName.Text = cbxNamedFields.SelectedItem.ToString();
+                txtName.Text = cbxNamedFields.SelectedItem?.ToString() ?? string.Empty;
                 if (!txtTitle.Text.HasText()) txtTitle.Text = txtName.Text;
             };
             cbxNamedFields.Visible = false;
             cbxNamedFields.TabIndex = txtName.TabIndex;
             this.Controls.Add(cbxNamedFields);
-            // /end TODO: =================== put thi sin the designer ==================
+            // /end TODO: =================== put this in the designer ==================
 
 
             var sPopularRequestHeaders = CApp.Prefs.GetStringPref("lists.common_request_headers", DEFAULTS.sPopularRequestHeaders);
@@ -164,7 +165,7 @@ namespace Clearinet
                     break;
                 case 4:  // show dropdownlist of calculated values
                     cbxNamedFields.Items.Clear();
-                    cbxNamedFields.Items.AddRange(Exchange.SimpleGetters.Keys.ToArray<object>());
+                    cbxNamedFields.Items.AddRange(ExchangeCalculators.Funcs.Keys.ToArray<object>());
 
                     txtName.Visible = false; cbxNamedFields.Visible = !txtName.Visible;
                     break;

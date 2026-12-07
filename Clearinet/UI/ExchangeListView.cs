@@ -880,8 +880,11 @@ namespace Clearinet
             else if (sBoundDataField.OICStartsWith("@calc."))
             {
                 var sName = sBoundDataField.TrimBefore('.');
-                Func<Exchange, string> getValue = Exchange.SimpleGetters[sName];
-                ColumnSortType cst = ColumnSortType.Numeric;
+                Func<Exchange, string> getValue = ExchangeCalculators.Funcs[sName];
+                ColumnSortType cst = ColumnSortType.Text;
+
+                if (sName.OICEndsWithAny("Size", "MS", "Savings", "%")) cst = ColumnSortType.Numeric;
+
                 return AddBoundColumn(sTitle, iWidth, cst, getValue);
             }
 

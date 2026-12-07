@@ -28,6 +28,12 @@ namespace Clearinet
             return arrFinal;
         }
 
+        public static string Hash(this byte[] source, string sAlg)
+        {
+            if (!source.HasData()) return string.Empty;
+            return Utilities.GetHash(sAlg, source);
+        }
+
         public static bool HasData(this byte[] source) => source?.Length > 0;
 
         public static bool HasNonTextData(this byte[] source)
