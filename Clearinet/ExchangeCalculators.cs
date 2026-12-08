@@ -32,9 +32,30 @@ namespace Clearinet
                  ["md5(ResponseBody)"] = xc => xc.ResponseBody.Hash("MD5"),
                  ["SecurityHeaders"] = xc => SecurityHeaders(xc),
 
+                 ["ImageDimensions"] = xc => ImageDimensions.Read(GetImageBody(xc)),
+                 ["PixelCount"] = xc => ImageCalculation(xc, (width, height, size) => ((decimal)width * height).ToString("N0")),
+                 ["Bytes/Pixel"] = xc => ImageCalculation(xc, (width, height, size) => (size / ((decimal)width * height)).ToString("N2")),
+                 ["AspectRatio"] = xc => ImageCalculation(xc, (width, height, size) => ((decimal)width / height).ToString("N2")),
+
                  ["CompressionSavings"] = xc => CompressionSavings(xc).ToString("N0"),
                  ["Compression%"] = xc => CompressionSavingsPct(xc).ToString("N1")
              };
+
+        private static byte[] GetImageBody(Exchange xc)
+        {
+            // For performance reasons, avoid HTTP decoding responses unless they are advertised as images.
+            // We'll still sniff the raw body for image types' magic bytes just in case the response is already
+            // uncompressed and has an incorrect Content-Type.
+            return xc.MediaType.StartsWith("image/") ? xc.GetResponseBodyAsDecodedBytes() : xc.ResponseBody;
+        }
+
+        private static string ImageCalculation(Exchange xc, Func<long, long, int, string> calculate)
+        {
+            byte[] body = GetImageBody(xc);
+            return ImageDimensions.TryRead(body, out long width, out long height)
+                ? calculate(width, height, body.Length)
+                : string.Empty;
+        }
 
         private static int CompressionSavings(Exchange xc)
         {

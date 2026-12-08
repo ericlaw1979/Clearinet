@@ -888,7 +888,8 @@ namespace Clearinet
                 var sName = sBoundDataField.TrimBefore('.');
                 Func<Exchange, string> getValue = ExchangeCalculators.Funcs[sName];
                 ColumnSortType cst = ColumnSortType.Text;
-                if (sName.OICEndsWithAny("Size", "MS", "Savings", "%")) cst = ColumnSortType.Numeric;
+                if (sName.OICEndsWithAny("Size", "MS", "Savings", "%") ||
+                    sName.OICEqualsAny("PixelCount", "Bytes/Pixel", "AspectRatio")) cst = ColumnSortType.Numeric;
 
                 return AddBoundColumn(sTitle, iWidth, cst, getValue);
             }
