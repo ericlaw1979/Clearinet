@@ -1489,7 +1489,6 @@ namespace Clearinet
 
                         addExchanges(sazFile.Exchanges);
                         CApp.NotifyAfterLoadSAZ("WebExchangesList", sPath, sazFile.Exchanges.ToArray());
-
                     }
                     return true;
                 }
@@ -2218,19 +2217,29 @@ namespace Clearinet
                         newItem.MouseHover += (s, ea) => CApp.UI.SetStatusText((s as ToolStripMenuItem).Tag as String);
                         newItem.Click += (s, ea) =>
                         {
-                            string sFilename = (s as ToolStripMenuItem).Tag as String;
-                            if (!actLoadExchangeArchive(sFilename))
+                            try
                             {
+                                string sFilename = (s as ToolStripMenuItem).Tag as String;
+
                                 if (!File.Exists(sFilename))
                                 {
                                     if (DialogResult.Yes == MessageBox.Show(
-                                        "That file is not available. It may have been moved or deleted, or may be on a disconnected drive.\n\nWould you like to remove this file from the list?",
+                                        "That file is not available. It may have been moved or deleted, or it\n"
+                                        + $"may be on a disconnected drive.\n\nWould you like to remove this file from the list?\n\n    {PlatformAPI.CompactPath(sFilename, 60)}",
                                         "File Not Found", MessageBoxButtons.YesNo, MessageBoxIcon.Question))
                                     {
                                         mruRecents.ForgetFile(sFilename);
                                     }
                                 }
+                                else
+                                {
+                                    if (!actLoadExchangeArchive(sFilename))
+                                    {
+                                        CApp.DoNotifyUser("Failed to load the file.", "Load Failed", MessageBoxIcon.Error);
+                                    }
+                                }
                             }
+                            catch (Exception eX) { CApp.ReportException(eX, "Failed to Load"); }
                         };
                         items.Add(newItem);
                         ix++;
