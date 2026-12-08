@@ -861,12 +861,16 @@ namespace Clearinet
             if (sBoundDataField.OICStartsWith("@request."))
             {
                 var sName = sBoundDataField.TrimBefore('.');
-                return AddBoundColumn(sTitle, iWidth, ColumnSortType.Text, (x) => x.RequestHeaders?[sName]);
+                var cst = ColumnSortType.Text;
+                if (sTitle.StartsWith("#")) cst = ColumnSortType.Numeric;
+                return AddBoundColumn(sTitle, iWidth, cst, (x) => x.RequestHeaders?[sName]);
             }
             else if (sBoundDataField.OICStartsWith("@response."))
             {
                 var sName = sBoundDataField.TrimBefore('.');
-                return AddBoundColumn(sTitle, iWidth, ColumnSortType.Text, (x) => x.ResponseHeaders?[sName]);
+                var cst = ColumnSortType.Text;
+                if (sTitle.StartsWith("#")) cst = ColumnSortType.Numeric;
+                return AddBoundColumn(sTitle, iWidth, cst, (x) => x.ResponseHeaders?[sName]);
 
             }
             else if (sBoundDataField.OICStartsWith("@timers."))
@@ -884,14 +888,15 @@ namespace Clearinet
                 var sName = sBoundDataField.TrimBefore('.');
                 Func<Exchange, string> getValue = ExchangeCalculators.Funcs[sName];
                 ColumnSortType cst = ColumnSortType.Text;
-
                 if (sName.OICEndsWithAny("Size", "MS", "Savings", "%")) cst = ColumnSortType.Numeric;
 
                 return AddBoundColumn(sTitle, iWidth, cst, getValue);
             }
 
             // If there's no @-prefix, then the string is treated as the name of an Exchange flag.
-            return AddBoundColumn(sTitle, iWidth, ColumnSortType.Text, (x) => x[sBoundDataField]);
+            return AddBoundColumn(sTitle, iWidth,
+                                  sTitle.StartsWith("#") ? ColumnSortType.Numeric : ColumnSortType.Text,
+                                  (x) => x[sBoundDataField]);
         }
 
         /// <summary>
