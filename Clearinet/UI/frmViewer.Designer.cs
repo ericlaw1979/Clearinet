@@ -1129,6 +1129,7 @@ namespace Clearinet
             this.tsbComment.Name = "tsbComment";
             this.tsbComment.Size = new System.Drawing.Size(88, 24);
             this.tsbComment.Text = "Comment";
+            this.tsbComment.ToolTipText = "Add a comment to the selected Exchanges.";
             this.tsbComment.Click += new System.EventHandler(this.tsbComment_Click);
             // 
             // tsbDecompress
@@ -1220,7 +1221,7 @@ namespace Clearinet
             this.tsbStopwatch.Name = "tsbStopwatch";
             this.tsbStopwatch.Size = new System.Drawing.Size(24, 24);
             this.tsbStopwatch.Text = "\u23F1\uFE0F";
-            this.tsbStopwatch.ToolTipText = "Simple timer. Left-click to start/stop, right-click to clear.";
+            this.tsbStopwatch.ToolTipText = "Basic timer. Left-click to start/stop, right-click to clear.";
             this.tsbStopwatch.Click += new System.EventHandler(this.tsbStopwatch_Click);
             this.tsbStopwatch.MouseDown += new System.Windows.Forms.MouseEventHandler(this.tsbStopwatch_MouseDown);
             //

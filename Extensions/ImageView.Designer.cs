@@ -38,11 +38,11 @@
             this.toolStripMenuItem1 = new System.Windows.Forms.ToolStripSeparator();
             this.miTools = new System.Windows.Forms.ToolStripMenuItem();
             this.miToolsConvertToJPEG = new System.Windows.Forms.ToolStripMenuItem();
+            this.miToolsConvertToPNG = new System.Windows.Forms.ToolStripMenuItem();
             this.pnlLeft = new System.Windows.Forms.Panel();
             this.txtMetadata = new System.Windows.Forms.TextBox();
             this.cbxSizing = new System.Windows.Forms.ComboBox();
             this.splitter1 = new System.Windows.Forms.Splitter();
-            this.miToolsConvertToPNG = new System.Windows.Forms.ToolStripMenuItem();
             ((System.ComponentModel.ISupportInitialize)(this.pbImage)).BeginInit();
             this.mnuImage.SuspendLayout();
             this.pnlLeft.SuspendLayout();
@@ -71,41 +71,41 @@
             this.toolStripMenuItem1,
             this.miTools});
             this.mnuImage.Name = "mnuImage";
-            this.mnuImage.Size = new System.Drawing.Size(181, 142);
+            this.mnuImage.Size = new System.Drawing.Size(178, 120);
             this.mnuImage.Opening += new System.ComponentModel.CancelEventHandler(this.mnuImage_Opening);
             // 
             // miCopyBitmap
             // 
             this.miCopyBitmap.Name = "miCopyBitmap";
-            this.miCopyBitmap.Size = new System.Drawing.Size(180, 22);
+            this.miCopyBitmap.Size = new System.Drawing.Size(177, 22);
             this.miCopyBitmap.Text = "&Copy Image";
             this.miCopyBitmap.Click += new System.EventHandler(this.miCopyBitmap_Click);
             // 
             // copyAsDataURL
             // 
             this.copyAsDataURL.Name = "copyAsDataURL";
-            this.copyAsDataURL.Size = new System.Drawing.Size(180, 22);
+            this.copyAsDataURL.Size = new System.Drawing.Size(177, 22);
             this.copyAsDataURL.Text = "Copy as &DataURL";
             this.copyAsDataURL.Click += new System.EventHandler(this.copyAsDataURL_Click);
             // 
             // miSaveOnDesktop
             // 
             this.miSaveOnDesktop.Name = "miSaveOnDesktop";
-            this.miSaveOnDesktop.Size = new System.Drawing.Size(180, 22);
+            this.miSaveOnDesktop.Size = new System.Drawing.Size(177, 22);
             this.miSaveOnDesktop.Text = "Save on Des&ktop";
             this.miSaveOnDesktop.Click += new System.EventHandler(this.miSaveOnDesktop_Click);
             // 
             // miShowFullscreen
             // 
             this.miShowFullscreen.Name = "miShowFullscreen";
-            this.miShowFullscreen.Size = new System.Drawing.Size(180, 22);
+            this.miShowFullscreen.Size = new System.Drawing.Size(177, 22);
             this.miShowFullscreen.Text = "Show &Fullscreen";
             this.miShowFullscreen.Click += new System.EventHandler(this.miShowFullscreen_Click);
             // 
             // toolStripMenuItem1
             // 
             this.toolStripMenuItem1.Name = "toolStripMenuItem1";
-            this.toolStripMenuItem1.Size = new System.Drawing.Size(177, 6);
+            this.toolStripMenuItem1.Size = new System.Drawing.Size(174, 6);
             // 
             // miTools
             // 
@@ -113,15 +113,22 @@
             this.miToolsConvertToJPEG,
             this.miToolsConvertToPNG});
             this.miTools.Name = "miTools";
-            this.miTools.Size = new System.Drawing.Size(180, 22);
+            this.miTools.Size = new System.Drawing.Size(177, 22);
             this.miTools.Text = "&Tools";
             // 
             // miToolsConvertToJPEG
             // 
             this.miToolsConvertToJPEG.Name = "miToolsConvertToJPEG";
-            this.miToolsConvertToJPEG.Size = new System.Drawing.Size(180, 22);
+            this.miToolsConvertToJPEG.Size = new System.Drawing.Size(169, 22);
             this.miToolsConvertToJPEG.Text = "Convert to &JPEG";
             this.miToolsConvertToJPEG.Click += new System.EventHandler(this.miConvertToJPEG_Click);
+            // 
+            // miToolsConvertToPNG
+            // 
+            this.miToolsConvertToPNG.Name = "miToolsConvertToPNG";
+            this.miToolsConvertToPNG.Size = new System.Drawing.Size(169, 22);
+            this.miToolsConvertToPNG.Text = "Convert to &PNG";
+            this.miToolsConvertToPNG.Click += new System.EventHandler(this.miToolsConvertToPNG_Click);
             // 
             // pnlLeft
             // 
@@ -143,7 +150,7 @@
             this.txtMetadata.Multiline = true;
             this.txtMetadata.Name = "txtMetadata";
             this.txtMetadata.ReadOnly = true;
-            this.txtMetadata.Size = new System.Drawing.Size(117, 418);
+            this.txtMetadata.Size = new System.Drawing.Size(117, 417);
             this.txtMetadata.TabIndex = 0;
             // 
             // cbxSizing
@@ -154,10 +161,10 @@
             this.cbxSizing.Items.AddRange(new object[] {
             "Scale-to-fit",
             "No scaling"});
-            this.cbxSizing.Location = new System.Drawing.Point(0, 418);
+            this.cbxSizing.Location = new System.Drawing.Point(0, 417);
             this.cbxSizing.Margin = new System.Windows.Forms.Padding(4);
             this.cbxSizing.Name = "cbxSizing";
-            this.cbxSizing.Size = new System.Drawing.Size(117, 24);
+            this.cbxSizing.Size = new System.Drawing.Size(117, 25);
             this.cbxSizing.TabIndex = 1;
             this.cbxSizing.SelectedIndexChanged += new System.EventHandler(this.cbxSizing_SelectedIndexChanged);
             // 
@@ -170,16 +177,9 @@
             this.splitter1.TabIndex = 2;
             this.splitter1.TabStop = false;
             // 
-            // miToolsConvertToPNG
-            // 
-            this.miToolsConvertToPNG.Name = "miToolsConvertToPNG";
-            this.miToolsConvertToPNG.Size = new System.Drawing.Size(180, 22);
-            this.miToolsConvertToPNG.Text = "Convert to &PNG";
-            this.miToolsConvertToPNG.Click += new System.EventHandler(this.miToolsConvertToPNG_Click);
-            // 
             // ImageView
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 16F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 17F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.Controls.Add(this.pbImage);
             this.Controls.Add(this.splitter1);

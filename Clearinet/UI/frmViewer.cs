@@ -3081,7 +3081,7 @@ namespace Clearinet
 
             tsbStopwatch.Checked = toolbarStopwatch.IsRunning;
             tsbStopwatch.ToolTipText = toolbarStopwatch.IsRunning
-                ? "Stop stopwatch" : "Start stopwatch (resets elapsed time)";
+                ? "Stop timer" : "Basic timer. Left-click to start/stop, right-click to clear.";
             UpdateStopwatchButton();
         }
 
@@ -3092,7 +3092,7 @@ namespace Clearinet
             toolbarStopwatch.Reset();
             tsbStopwatch.Checked = false;
             tsbStopwatch.Text = "\u23F1\uFE0F";
-            tsbStopwatch.ToolTipText = "Start stopwatch";
+            tsbStopwatch.ToolTipText = "Start timer";
         }
 
         private void UpdateStopwatchButton()
