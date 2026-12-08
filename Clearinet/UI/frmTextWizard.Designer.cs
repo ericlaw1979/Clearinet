@@ -221,7 +221,7 @@
             this.Controls.Add(this.splitInputOutput);
             this.Controls.Add(this.txtInput);
             this.Controls.Add(this.lblExplain);
-            this.Font = new System.Drawing.Font("Tahoma", 8.25F);
+            this.Font = new System.Drawing.Font("Segoe UI", 8.25F);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.SizableToolWindow;
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.KeyPreview = true;

@@ -178,7 +178,7 @@
             this.Controls.Add(this.label2);
             this.Controls.Add(this.lblCollection);
             this.DoubleBuffered = true;
-            this.Font = new System.Drawing.Font("Tahoma", 10F);
+            this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedToolWindow;
             this.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.Name = "frmELVAddColumn";

@@ -261,7 +261,7 @@
             this.Controls.Add(this.cbAcceptAllConnects);
             this.Controls.Add(this.cbEnableEncore);
             this.Controls.Add(this.gbRuleEditor);
-            this.Font = new System.Drawing.Font("Tahoma", 10F);
+            this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "EncoreView";
             this.Size = new System.Drawing.Size(791, 561);

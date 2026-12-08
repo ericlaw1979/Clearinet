@@ -142,7 +142,7 @@
             this.Controls.Add(this.ccbxWhere);
             this.Controls.Add(this.cbSelectMatches);
             this.Controls.Add(this.txtToFind);
-            this.Font = new System.Drawing.Font("Tahoma", 10.2F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.Font = new System.Drawing.Font("Segoe UI", 10.2F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "FindPanel";
             this.Size = new System.Drawing.Size(485, 117);

@@ -430,7 +430,7 @@ namespace Extensions
         internal void SetFontSize(float size)
         {
             Font oldFont = viewFont;
-            viewFont = new Font("Lucida Console", size);
+            viewFont = new Font("Consolas", size);
             tree.Font = viewFont;
             oldFont?.Dispose();
         }

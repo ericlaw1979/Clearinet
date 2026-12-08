@@ -45,3 +45,6 @@ To fix this, code should call the UI's `UIInvokeAsync` method if Winforms UI int
 ### Other deltas vs. Fiddler Classic
 - Raw Inspector allows searching in case-sensitive manner with `exact:` prefix
 - Attempting to create a Header with an empty name will now throw an exception. Fiddler would not throw an exception.
+
+### UI
+- Legacy Fiddler used Tahoma and Lucida Console fonts for its UI. Clearinet uses Segoe UI and Consolas, respectively, for proportional and monospaced text.

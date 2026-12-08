@@ -96,7 +96,7 @@
             this.Controls.Add(this.lnkWebsite);
             this.Controls.Add(this.pbIcon);
             this.Controls.Add(this.txtAbout);
-            this.Font = new System.Drawing.Font("Tahoma", 10F);
+            this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedToolWindow;
             this.KeyPreview = true;
             this.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);

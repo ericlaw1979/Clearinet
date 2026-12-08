@@ -132,7 +132,7 @@
             // 
             this.lnkHeaderLookup.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lnkHeaderLookup.AutoSize = true;
-            this.lnkHeaderLookup.Font = new System.Drawing.Font("Tahoma", 14F);
+            this.lnkHeaderLookup.Font = new System.Drawing.Font("Segoe UI", 14F);
             this.lnkHeaderLookup.LinkBehavior = System.Windows.Forms.LinkBehavior.HoverUnderline;
             this.lnkHeaderLookup.Location = new System.Drawing.Point(378, 14);
             this.lnkHeaderLookup.Name = "lnkHeaderLookup";
@@ -157,7 +157,7 @@
             this.Controls.Add(this.txtName);
             this.Controls.Add(this.btnSave);
             this.Controls.Add(this.btnCancel);
-            this.Font = new System.Drawing.Font("Tahoma", 10F);
+            this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.SizableToolWindow;
             this.Margin = new System.Windows.Forms.Padding(4);
             this.MaximizeBox = false;

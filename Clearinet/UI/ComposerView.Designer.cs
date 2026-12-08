@@ -158,7 +158,7 @@ namespace Clearinet
             this.Controls.Add(this.cbxHTTPVersion);
             this.Controls.Add(this.cbxMethod);
             this.DoubleBuffered = true;
-            this.Font = new System.Drawing.Font("Tahoma", 10F);
+            this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.Margin = new System.Windows.Forms.Padding(10);
             this.Name = "ComposerView";
             this.Padding = new System.Windows.Forms.Padding(10);

@@ -184,7 +184,7 @@
             this.Controls.Add(this.pbImage);
             this.Controls.Add(this.splitter1);
             this.Controls.Add(this.pnlLeft);
-            this.Font = new System.Drawing.Font("Tahoma", 10F);
+            this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "ImageView";
             this.Size = new System.Drawing.Size(485, 442);

@@ -138,7 +138,7 @@
             this.Controls.Add(this.lnkHelp);
             this.Controls.Add(this.cbEnableRemap);
             this.Controls.Add(this.txtRules);
-            this.Font = new System.Drawing.Font("Tahoma", 10F);
+            this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.SizableToolWindow;
             this.MinimumSize = new System.Drawing.Size(650, 300);
             this.Name = "frmHostRemap";

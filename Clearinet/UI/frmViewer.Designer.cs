@@ -1255,7 +1255,7 @@ namespace Clearinet
             // lblTodo
             // 
             this.lblTodo.AutoSize = true;
-            this.lblTodo.Font = new System.Drawing.Font("Tahoma", 10.2F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblTodo.Font = new System.Drawing.Font("Segoe UI", 10.2F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.lblTodo.Location = new System.Drawing.Point(393, 2);
             this.lblTodo.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblTodo.Name = "lblTodo";
@@ -1555,7 +1555,7 @@ namespace Clearinet
             this.txtQuickExec.BorderStyle = System.Windows.Forms.BorderStyle.None;
             this.txtQuickExec.CueText = "[Ctrl+P] Type a command or HELP";
             this.txtQuickExec.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.txtQuickExec.Font = new System.Drawing.Font("Tahoma", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtQuickExec.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.txtQuickExec.ForeColor = System.Drawing.Color.Cyan;
             this.txtQuickExec.Location = new System.Drawing.Point(0, 498);
             this.txtQuickExec.Margin = new System.Windows.Forms.Padding(4);
@@ -1827,7 +1827,7 @@ namespace Clearinet
             this.Controls.Add(this.tsToolbar);
             this.Controls.Add(this.ssStatus);
             this.Controls.Add(this.mnuMain);
-            this.Font = new System.Drawing.Font("Tahoma", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.KeyPreview = true;
             this.MainMenuStrip = this.mnuMain;

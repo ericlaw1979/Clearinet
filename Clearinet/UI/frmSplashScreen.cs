@@ -70,7 +70,7 @@ namespace Clearinet
                                 AutoSize = true,
                                 BackColor = System.Drawing.Color.White,
                                 ForeColor = System.Drawing.Color.DarkSlateGray,
-                                Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point),
+                                Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point),
                                 Text = $"v{Application.ProductVersion}",
                             };
                             _Instance.Text = "Starting Clearinet...";

@@ -13,7 +13,7 @@ namespace Extensions
         {
             _ibOwner = ibOwner;
             InitializeComponent();
-            rtbRaw.Font = new Font("Lucida Console", CONFIG.flFontSize);
+            rtbRaw.Font = new Font("Consolas", CONFIG.flFontSize);
 
             rtbRaw.BackColor = CONFIG.colorDisabledEdit;
             rtbRaw.ForeColor = CONFIG.colorDisabledEditForeColor;

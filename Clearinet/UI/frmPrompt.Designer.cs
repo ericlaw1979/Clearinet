@@ -105,7 +105,7 @@
             // 
             this.lblChecksum.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.lblChecksum.AutoSize = true;
-            this.lblChecksum.Font = new System.Drawing.Font("Tahoma", 8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblChecksum.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.lblChecksum.ForeColor = System.Drawing.SystemColors.ControlDarkDark;
             this.lblChecksum.Location = new System.Drawing.Point(23, 180);
             this.lblChecksum.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
@@ -129,7 +129,7 @@
             this.Controls.Add(this.rePrompt);
             this.Controls.Add(this.txtResponse);
             this.DoubleBuffered = true;
-            this.Font = new System.Drawing.Font("Tahoma", 10F);
+            this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.SizableToolWindow;
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Margin = new System.Windows.Forms.Padding(2, 4, 2, 4);

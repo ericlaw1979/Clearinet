@@ -194,7 +194,7 @@ namespace Extensions
             this.Controls.Add(this.tvNVP);
             this.Controls.Add(this.txtFirstLine);
             this.DoubleBuffered = true;
-            this.Font = new System.Drawing.Font("Tahoma", 10F);
+            this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.Name = "HeaderView";
             this.Size = new System.Drawing.Size(827, 508);
