@@ -31,8 +31,7 @@ namespace Clearinet
                  ["ExchangeBitFlags"] = xc => xc.BitFlags.ToString(),
                  ["md5(ResponseBody)"] = xc => xc.ResponseBody.Hash("MD5"),
                  ["SecurityHeaders"] = xc => SecurityHeaders(xc),
-                 ["ElapsedMS"] = xc => Elapsed(xc.Timers.ClientBeginRequest, xc.Timers.ClientDoneResponse),
-                 ["DownloadMS"] = xc => Elapsed(xc.Timers.ServerBeginResponse, xc.Timers.ServerDoneResponse),
+
                  ["CompressionSavings"] = xc => CompressionSavings(xc).ToString("N0"),
                  ["Compression%"] = xc => CompressionSavingsPct(xc).ToString("N1")
              };
@@ -56,12 +55,6 @@ namespace Clearinet
 
             float cbOriginal = xc.ResponseBody.Length + cbSavings;
             return (cbSavings / cbOriginal) * 100f;
-        }
-
-        private static string Elapsed(DateTime start, DateTime end)
-        {
-            if (start == DateTime.MinValue || end == DateTime.MinValue || end < start) return string.Empty;
-            return ((long)Math.Round((end - start).TotalMilliseconds)).ToString();
         }
 
         private static readonly KeyValuePair<string, string>[] s_SecurityHeaders =

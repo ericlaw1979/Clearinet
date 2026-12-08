@@ -874,7 +874,9 @@ namespace Clearinet
                 var sName = sBoundDataField.TrimBefore('.');
                 Func<Exchange, string> getTimerValue = ExchangeTimers.TimerGetters[sName];
                 ColumnSortType cst = ColumnSortType.DateTime;
-                if (sName.OICEqualsAny("TCPConnect", "HTTPSHandshake", "DNS", "GatewayDetermination", "DNS")) cst = ColumnSortType.Numeric;
+                // Some of the timers are milliseconds rather than timestamps.
+                if (sName.OICEqualsAny("TCPConnect", "HTTPSHandshake", "DNS", "GatewayDetermination",
+                    "DownloadMS", "TTFB", "TTLB", "ServerThinkTime", "ElapsedMS")) cst = ColumnSortType.Numeric;
                 return AddBoundColumn(sTitle, iWidth, cst, getTimerValue);
             }
             else if (sBoundDataField.OICStartsWith("@calc."))

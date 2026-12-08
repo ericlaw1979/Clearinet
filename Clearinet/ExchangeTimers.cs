@@ -110,6 +110,12 @@ namespace Clearinet
             ClientDoneResponse = dtNow;
         }
 
+        private static string Elapsed(DateTime start, DateTime end)
+        {
+            if (start == DateTime.MinValue || end == DateTime.MinValue || end < start) return string.Empty;
+            return ((long)Math.Round((end - start).TotalMilliseconds)).ToString();
+        }
+
         internal static readonly Dictionary<string, Func<Exchange, string>> TimerGetters =
             new Dictionary<string, Func<Exchange, string>>(StringComparer.OrdinalIgnoreCase)
             {
@@ -117,6 +123,11 @@ namespace Clearinet
                 ["HTTPSHandshake"] = x => x.Timers?.HTTPSHandshakeTime.ToString(),
                 ["DNS"] = x => x.Timers?.DNSTime.ToString(),
                 ["GatewayDetermination"] = x => x.Timers?.GatewayDeterminationTime.ToString(),
+                ["DownloadMS"] = xc => Elapsed(xc.Timers.ServerBeginResponse, xc.Timers.ServerDoneResponse),
+                ["TTFB"] = xc => Elapsed(xc.Timers.ClientBeginRequest, xc.Timers.ServerBeginResponse),
+                ["TTLB"] = xc => Elapsed(xc.Timers.ClientBeginRequest, xc.Timers.ServerDoneResponse),
+                ["ServerThinkTime"] = xc => Elapsed(xc.Timers.ProxyDoneRequest, xc.Timers.ServerBeginResponse),
+                ["ElapsedMS"] = xc => Elapsed(xc.Timers.ClientBeginRequest, xc.Timers.ClientDoneResponse),
 
                 [nameof(ExchangeTimers.ClientConnected)] = x => x.Timers?.ClientConnected.ToString(),
                 [nameof(ExchangeTimers.ClientBeginRequest)] = x => x.Timers?.ClientBeginRequest.ToString(),
