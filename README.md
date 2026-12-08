@@ -29,6 +29,8 @@ Find searches for case-insensitive literal substrings by default. Prefix the sea
 
 The Screenshot toolbar button shows a four-second countdown ending with "cheese!", then captures the full desktop across all monitors and adds it as a generated Exchange with an `image/jpeg` response. The countdown disappears before capture, and the button cannot start another capture while counting down. Closing the viewer cancels the pending capture. Screenshots include visible desktop content, so review them before sharing or saving an archive.
 
+The stopwatch toolbar button starts at 0 and displays elapsed whole seconds while running. Click again to stop and retain the elapsed seconds to two decimal places; the next click starts a new measurement from 0. Right-click to stop and clear the display back to just the stopwatch icon.
+
 Double-click an image in the Images inspector to open a non-modal, borderless fullscreen viewer on that monitor. Images larger than the window initially zoom out to fit while preserving their aspect ratio; smaller images open at 100% scale. Ctrl+plus/Ctrl+minus (including numeric keypad keys) or the mouse wheel zoom in/out; drag with the left mouse button or use the scrollbars to pan around images larger than the screen. Press Esc to close the viewer. The viewer keeps its own image copy, so changing the selected Exchange does not affect it.
 
 ![Top customer requirements list](/Docs/TopCustomerRequirements.png)

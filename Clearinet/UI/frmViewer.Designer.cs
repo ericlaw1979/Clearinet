@@ -150,6 +150,7 @@ namespace Clearinet
             this.tsmiNon200Response = new System.Windows.Forms.ToolStripMenuItem();
             this.tsddbKeepOnly = new System.Windows.Forms.ToolStripDropDownButton();
             this.tsbScreenshot = new System.Windows.Forms.ToolStripButton();
+            this.tsbStopwatch = new System.Windows.Forms.ToolStripButton();
             this.tssBeforeExt = new System.Windows.Forms.ToolStripSeparator();
             this.tssAfterExt = new System.Windows.Forms.ToolStripSeparator();
             this.tstxtLookup = new System.Windows.Forms.ToolStripTextBox();
@@ -1098,6 +1099,7 @@ namespace Clearinet
             this.tsddbRemove,
             this.tsddbKeepOnly,
             this.tsbScreenshot,
+            this.tsbStopwatch,
             this.tssBeforeExt,
             this.tssAfterExt,
             this.tstxtLookup,
@@ -1211,6 +1213,17 @@ namespace Clearinet
             this.tsbScreenshot.ToolTipText = "Store a screenshot\n(Ctrl+Click for instant)";
             this.tsbScreenshot.Click += new System.EventHandler(this.tsbScreenshot_Click);
             // 
+            // tsbStopwatch
+            //
+            this.tsbStopwatch.AccessibleName = "Stopwatch";
+            this.tsbStopwatch.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this.tsbStopwatch.Name = "tsbStopwatch";
+            this.tsbStopwatch.Size = new System.Drawing.Size(24, 24);
+            this.tsbStopwatch.Text = "\u23F1\uFE0F";
+            this.tsbStopwatch.ToolTipText = "Simple timer. Left-click to start/stop, right-click to clear.";
+            this.tsbStopwatch.Click += new System.EventHandler(this.tsbStopwatch_Click);
+            this.tsbStopwatch.MouseDown += new System.Windows.Forms.MouseEventHandler(this.tsbStopwatch_MouseDown);
+            //
             // tssBeforeExt
             // 
             this.tssBeforeExt.Name = "tssBeforeExt";
@@ -2037,6 +2050,7 @@ namespace Clearinet
         private System.Windows.Forms.ColumnHeader colComments;
         private System.Windows.Forms.ToolStripLabel tslVersion;
         private System.Windows.Forms.ToolStripButton tsbScreenshot;
+        private System.Windows.Forms.ToolStripButton tsbStopwatch;
         private System.Windows.Forms.ToolStripDropDownButton tsddbKeepOnly;
         private System.Windows.Forms.ToolStripButton tsbDecompress;
         private System.Windows.Forms.ToolStripMenuItem miViewTabsAboutConfig;

@@ -72,6 +72,7 @@ namespace Clearinet
         private readonly MRU mruRecents;
         private NotifyIcon trayIcon;
         private FormWindowState trayRestoreState;
+        private readonly Stopwatch toolbarStopwatch = new Stopwatch();
 
         private readonly static System.Windows.Forms.Timer timerReportUpdater = new System.Windows.Forms.Timer();
         private bool _didHandleWindowsShutdown;
@@ -3067,9 +3068,44 @@ namespace Clearinet
         }
 
 
+        private void tsbStopwatch_Click(object sender, EventArgs e)
+        {
+            if (toolbarStopwatch.IsRunning)
+            {
+                toolbarStopwatch.Stop();
+            }
+            else
+            {
+                toolbarStopwatch.Restart();
+            }
+
+            tsbStopwatch.Checked = toolbarStopwatch.IsRunning;
+            tsbStopwatch.ToolTipText = toolbarStopwatch.IsRunning
+                ? "Stop stopwatch" : "Start stopwatch (resets elapsed time)";
+            UpdateStopwatchButton();
+        }
+
+        private void tsbStopwatch_MouseDown(object sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Right) return;
+
+            toolbarStopwatch.Reset();
+            tsbStopwatch.Checked = false;
+            tsbStopwatch.Text = "\u23F1\uFE0F";
+            tsbStopwatch.ToolTipText = "Start stopwatch";
+        }
+
+        private void UpdateStopwatchButton()
+        {
+            tsbStopwatch.Text = "\u23F1\uFE0F " + (toolbarStopwatch.IsRunning
+                ? ((long)toolbarStopwatch.Elapsed.TotalSeconds).ToString()
+                : toolbarStopwatch.Elapsed.TotalSeconds.ToString("F2"));
+        }
+
         private void _UpdateStatusBar()
         {
             Debug.Assert(!CApp.UI.InvokeRequired);
+            if (toolbarStopwatch.IsRunning) UpdateStopwatchButton();
             int cSelected = lvExchanges.SelectedCount;
             var sBottomMarker = (lvExchanges.IsScrolledToBottom() ? "*" : "^");  //TODO: Remove
             if (cSelected < 1)
