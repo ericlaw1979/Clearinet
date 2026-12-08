@@ -33,6 +33,7 @@ namespace Clearinet
                  ["SecurityHeaders"] = xc => SecurityHeaders(xc),
 
                  ["ImageDimensions"] = xc => ImageDimensions.Read(GetImageBody(xc)),
+                 ["ImageFingerprint"] = xc => ImageFingerprint.Read(GetImageBody(xc)),
                  ["PixelCount"] = xc => ImageCalculation(xc, (width, height, size) => ((decimal)width * height).ToString("N0")),
                  ["Bytes/Pixel"] = xc => ImageCalculation(xc, (width, height, size) => (size / ((decimal)width * height)).ToString("N2")),
                  ["AspectRatio"] = xc => ImageCalculation(xc, (width, height, size) => ((decimal)width / height).ToString("N2")),
