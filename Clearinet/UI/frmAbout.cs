@@ -36,6 +36,19 @@ namespace Clearinet
         // Close on ESC or Spacebar
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if (keyData == (Keys.C | Keys.Control))
+            {
+                if (txtAbout.SelectionLength > 0)
+                {
+                    PlatformAPI.WriteToClipboard(txtAbout.SelectedText);
+                }
+                else
+                {
+                    PlatformAPI.WriteToClipboard(txtAbout.Text);
+                }
+                return true;
+            }
+
             if ((keyData == Keys.Escape) || (keyData == Keys.Space))
             {
                 Close();
