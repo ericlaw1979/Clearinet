@@ -20,7 +20,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyVersion("0.1.4.0")]
 
 // Selected Release Version History
-// v0.1.4.0 - Dec-??-2026 - Add more built-in custom columns, make progress on Encore (still not done), Improve Inspectors
+// v0.1.4.0 - Dec-08-2026 - Add more built-in custom columns, make progress on Encore (still not done), Improve Inspectors, fix bugs
 // v0.1.3.0 - Dec-02-2026 - Add Exchange icons; implement Charset handling; add many APIs for scripting, including final UI binding (RulesString)
 // v0.1.2.0 - Nov-30-2026 - Tons of improvements.
 // v0.1.1.0 - Nov-20-2026 - Run rules on HTTPS requests/responses inside tunnels. Update progressbar on SAZ Load; Add SAZ save/load events for extensions. Support virtual hostnames and target/certificate override flags. First draft of Rules > HOSTS...
