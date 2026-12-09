@@ -104,10 +104,24 @@ namespace Clearinet.UI
                 foreach (var rule in _listRules)
                 {
                     if (!rule.IsEnabled) continue;
-                    if (XC.fullUrl.Contains(rule._sMatch))
+                    if (rule.isMatch(XC))
                     {
                         XC["ui-backcolor"] = "LightPink";
-                        XC["ui-encore-match"] = rule._sMatch;
+                        if (rule.hasResponse)
+                        {
+                            XC.ResponseHeaders = rule._headersResponse.Clone();
+                            XC.ResponseBody = rule._arrResponseBody.FastClone();
+                            XC.SetBitFlag(ExchangeFlags.ResponseGeneratedByClearinet);
+                        }
+                        else
+                        {
+                            // TODO: This isn't really the right way to detect a filepath, because \\UNC\works too.
+                            if (rule._sAction.Length > 4 &&
+                                rule._sAction[1] == ':' && rule._sAction[2] == '\\')
+                            {
+                                XC["x-replywithfile"] = rule._sAction;
+                            }
+                        }
                         break;
                     }
                 }
@@ -140,7 +154,7 @@ namespace Clearinet.UI
             var ER = new EncoreRule();
             ER._sMatch = xc.fullUrl;
             // Display-text only. No impact on actual response.
-            ER._sAction = $"Return HTTP/{xc.ResponseHeaders.StatusCode} ({xc?.ResponseBody?.Length ?? 0} bytes)";
+            ER._sAction = $"Return HTTP/{xc.ResponseHeaders.StatusCode} ({(xc?.ResponseBody?.Length ?? 0):N0} bytes)";
             ER._headersResponse = xc.ResponseHeaders.Clone();
             ER._arrResponseBody = xc.ResponseBody.FastClone();
             AddRule(ER);
@@ -405,6 +419,12 @@ namespace Clearinet.UI
             {
                 return (_headersResponse != null);
             }
+        }
+
+        internal bool isMatch(Exchange xC)
+        {
+            // TODO: Implement more sophisticated matching logic here, such as regex or wildcard matching.
+            return xC.fullUrl.OICContains(_sMatch);
         }
     }
 }

@@ -869,7 +869,7 @@ namespace Clearinet
         }
         internal void SetBitFlag(ExchangeFlags flagsToAdjust)
         {
-            if (flagsToAdjust == ExchangeFlags.ResponseGeneratedByClearinet) Debug.Assert(false);
+            //if (flagsToAdjust == ExchangeFlags.ResponseGeneratedByClearinet) Debug.Assert(false);
             BitFlags = (_bitFlags | flagsToAdjust);
         }
         // TODO? ClearBitFlag
