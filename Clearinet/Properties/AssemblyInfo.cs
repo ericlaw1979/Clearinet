@@ -17,9 +17,10 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyDelaySign(false)]
 [assembly: InternalsVisibleTo("CaptureEngine.Tests")]
 
-[assembly: AssemblyVersion("0.1.4.0")]
+[assembly: AssemblyVersion("0.1.5.0")]
 
 // Selected Release Version History
+// v0.1.5.0 - Dec-??-2026 - 
 // v0.1.4.0 - Dec-08-2026 - Add more built-in custom columns, make progress on Encore (still not done), Improve Inspectors, fix bugs
 // v0.1.3.0 - Dec-02-2026 - Add Exchange icons; implement Charset handling; add many APIs for scripting, including final UI binding (RulesString)
 // v0.1.2.0 - Nov-30-2026 - Tons of improvements.
