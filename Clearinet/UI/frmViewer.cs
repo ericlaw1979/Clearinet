@@ -24,15 +24,10 @@ namespace Clearinet
             InitializeComponent();
 
             // DeviceDpi requires .NET Framework 4.7+ (supported on 4.8.1) and PerMonitorV2 / System DPI awareness
-            ImageList exchangeIcons = ExchangeIconStrip.CreateImageList(this.DeviceDpi);
-
             // Ensure the ImageList's native HIMAGELIST handle is disposed with the Form
-            if (this.components == null)
-            {
-                this.components = new System.ComponentModel.Container();
-            }
+            ImageList exchangeIcons = ExchangeIconStrip.CreateImageList(this.DeviceDpi);
+            if (this.components == null) this.components = new System.ComponentModel.Container();
             this.components.Add(exchangeIcons);
-
             this.lvExchanges.SmallImageList = exchangeIcons;
 
             // TODO: This is a hack. Eventually we will be smarter.
@@ -40,7 +35,7 @@ namespace Clearinet
             lvExchanges.ConfigureColumn(colResult.Index, ColumnSortType.Numeric);
             lvExchanges.ConfigureColumn(colResponseSize.Index, ColumnSortType.Numeric);
 
-            mruRecents = new MRU(CApp.Prefs.GetInt32Pref("ui.mru.max", 12), CONFIG.GetRegistryPath("MRU"));
+            mruRecents = new MRU(CApp.Prefs.GetInt32Pref("app.ui.mru.max", 12), CONFIG.GetRegistryPath("MRU"));
             if (CONFIG.isViewerMode)
             {
                 this.Text = $"Clearinet Viewer";
@@ -637,7 +632,6 @@ namespace Clearinet
         }
 
         // Called by both the main UI *and* in InspectInNewWindow
-
         private static void AddInspectorPageInOrder(List<KeyValuePair<int, TabPage>> pages, int order, TabPage page)
         {
             int index = 0;
