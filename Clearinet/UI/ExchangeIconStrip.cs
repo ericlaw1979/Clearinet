@@ -64,18 +64,27 @@ namespace Clearinet.UI
             return imageList;
         }
 
+        /// <summary>
+        /// Get the most relevant icon to represent the Exchange in the Web Exchanges list
+        /// </summary>
         public static ExchangeIcon GetIconIndex(Exchange xc)
         {
             if (xc == null)
                 return ExchangeIcon.Generic;
 
+            // NB: The order of these checks is important, as many states overlap with others.
             ExchangeState state = xc.state;
-            if (state == ExchangeState.Aborted)
-                return ExchangeIcon.Aborted;
             if (state == ExchangeState.HandTamperRequest)
                 return ExchangeIcon.PausedRequest;
             if (state == ExchangeState.HandTamperResponse)
                 return ExchangeIcon.PausedResponse;
+
+            if (xc.oFlags?.ContainsKey("X-Unlocked") == true)
+                return ExchangeIcon.Unlocked;
+
+            if (state == ExchangeState.Aborted)
+                return ExchangeIcon.Aborted;
+
             if (state >= ExchangeState.Created && state <= ExchangeState.SendingRequest)
                 return ExchangeIcon.Request;
             if (state >= ExchangeState.ReadingResponseHeaders && state <= ExchangeState.SendingResponse)
@@ -90,6 +99,8 @@ namespace Clearinet.UI
                 return ExchangeIcon.RpcTunnel;
             if (string.Equals(method, "CONNECT", StringComparison.OrdinalIgnoreCase))
                 return ExchangeIcon.Connect;
+            if (string.Equals(method, "POST", StringComparison.OrdinalIgnoreCase))
+                return ExchangeIcon.Post;
 
             if (statusCode == 304)
                 return ExchangeIcon.NotModified304;
@@ -104,9 +115,6 @@ namespace Clearinet.UI
                 string.Equals(method, "OPTIONS", StringComparison.OrdinalIgnoreCase))
                 return ExchangeIcon.HeadOptions204;
 
-            if (xc.oFlags?.ContainsKey("X-Unlocked") == true)
-                return ExchangeIcon.Unlocked;
-
             string contentType = xc.MediaType;
             if (!string.IsNullOrEmpty(contentType))
             {
@@ -120,10 +128,10 @@ namespace Clearinet.UI
                     return ExchangeIcon.JavaScript;
                 if (contentType.IndexOf("json", StringComparison.OrdinalIgnoreCase) >= 0)
                     return ExchangeIcon.Json;
-                if (contentType.IndexOf("xml", StringComparison.OrdinalIgnoreCase) >= 0)
-                    return ExchangeIcon.Xml;
                 if (contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
                     return ExchangeIcon.Image;
+                if (contentType.IndexOf("xml", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return ExchangeIcon.Xml;
                 if (contentType.StartsWith("audio/", StringComparison.OrdinalIgnoreCase))
                     return ExchangeIcon.Audio;
                 if (contentType.StartsWith("video/", StringComparison.OrdinalIgnoreCase))
@@ -133,9 +141,6 @@ namespace Clearinet.UI
                     contentType.IndexOf("woff", StringComparison.OrdinalIgnoreCase) >= 0)
                     return ExchangeIcon.Font;
             }
-
-            if (string.Equals(method, "POST", StringComparison.OrdinalIgnoreCase))
-                return ExchangeIcon.Post;
 
             return ExchangeIcon.Generic;
         }
