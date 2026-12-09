@@ -411,6 +411,10 @@ namespace Clearinet
         {
             if (lvi == null || ixColumn < 0) return;
             string sFindText = lvi.SubItems[ixColumn].Text ?? string.Empty;
+
+            // If the user clicked on the first column, we're gonna match on the icon rather than the unique ID string.
+            int iIconIndex = (ixColumn == 0) ? lvi.ImageIndex : -1;
+
             if (!bGrowSelection)
             {
                 SelectNone();
@@ -426,6 +430,7 @@ namespace Clearinet
                 if (lviToTest == null) return false;
                 if (bGrowSelection & lviToTest.Selected) return true;
                 if (lviToTest.SubItems.Count <= ixColumn) return false;
+                if (iIconIndex >= 0) return lviToTest.ImageIndex == iIconIndex;
                 return String.Equals(lviToTest.SubItems[ixColumn].Text ?? string.Empty, sFindText);
             }, bClearSelectionFirst: !bGrowSelection);
 
