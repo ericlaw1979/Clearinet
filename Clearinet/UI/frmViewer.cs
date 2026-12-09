@@ -595,6 +595,8 @@ namespace Clearinet
                     return;
                 }
 
+                frmSplashScreen.SetStatusText("Creating user interface...");
+
                 CApp._frmMain = new frmViewer();
 
                 frmSplashScreen.SetStatusText("Loading extensions...");
@@ -615,10 +617,10 @@ namespace Clearinet
                     return frmPrompt.GetUserString(fpo);
                 };
 
-                CApp.UI.createHotkeyIPCWindow(); // NB: This must happen *before* the Script Engine is created.
+                CApp.UI.createHotkeyIPCWindow();            // NB: This must happen *before* the Script Engine is created.
                 frmSplashScreen.SetStatusText("Loading script engine...");
                 CApp.CreateScriptEngine();
-                frmSplashScreen.SetStatusText("Loading user interface...");
+                frmSplashScreen.SetStatusText("Ready to show user interface...");
 
                 Application.Run(CApp._frmMain);
                 if (bMutexAcquired) oMutex.ReleaseMutex();  // Holds the mutex until the app exits.
