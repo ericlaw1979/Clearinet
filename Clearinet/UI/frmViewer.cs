@@ -2677,14 +2677,34 @@ namespace Clearinet
             actSelectDuplicates();
         }
 
-        private void actAddFauxSplitter()
+        private void actAddFauxSplitter(bool bPromptForComment = false)
         {
             DateTime dt = DateTime.Now;
             var XC = AddFauxExchange($"/SPLITTER/?{dt:HH-mm-ss.ffff}", "text/plain; charset=utf-8",
-                Encoding.UTF8.GetBytes($"User hit = to create a split line at\n{dt.ToLongTimeString()}"));
+                Encoding.UTF8.GetBytes($"User created a split line at\n{dt.ToLongTimeString()}"));
             XC.ResponseHeaders.Add("Date", DateTime.UtcNow.ToString("R"));
-            XC.oFlags["ui-strikeout"] = "splitter";
             XC.oFlags["ui-backcolor"] = "OrangeRed";
+            if (bPromptForComment)
+            {
+                frmPrompt.PromptOptions po = new frmPrompt.PromptOptions
+                {
+                    Title = "Add Comment",
+                    PromptText = "Enter a comment:",
+                    DefaultValue = string.Empty,
+                    ReturnNullOnCancel = true,
+                };
+                var s = frmPrompt.GetUserString(po);
+                if (s.HasText())
+                {
+                    XC["ui-comments"] = s;
+                    XC.fullUrl = $"http://localhost/{Utilities.UrlEncode(s, Encoding.UTF8).Ellipsize(128)}";
+                }
+            }
+            else
+            {
+                XC.oFlags["ui-strikeout"] = "splitter";
+            }
+            updateLVI(XC);
         }
 
         // legacy script api
@@ -3511,16 +3531,22 @@ namespace Clearinet
 
         private void tsbComment_Click(object sender, EventArgs e)
         {
-            actSetComment();
+            // If Shift is down, create a divider and assign a comment
+            if (((Control.ModifierKeys & Keys.Shift) == Keys.Shift) ||
+                lvExchanges.SelectedCount < 1)
+            {
+                actAddFauxSplitter(true);
+            }
+            else actSetComment();
         }
 
         private void actSetComment(string sNewComment = null)
         {
-            Exchange[] arrExch = GetSelectedExchanges();
-            if (arrExch.Length < 1) return;
+            Exchange[] arrXC = GetSelectedExchanges();
+            if (arrXC.Length < 1) return;
             if (null == sNewComment)
             {
-                string sExistingComment = arrExch[0]["ui-comments"];
+                string sExistingComment = arrXC[0]["ui-comments"];
                 frmPrompt.PromptOptions po = new frmPrompt.PromptOptions
                 {
                     Title = "Add Comment",
@@ -3530,10 +3556,10 @@ namespace Clearinet
                 };
                 sNewComment = frmPrompt.GetUserString(po);
             }
-            foreach (Exchange exch in arrExch)
+            foreach (Exchange xc in arrXC)
             {
-                exch["ui-comments"] = sNewComment;
-                updateLVI(exch);
+                xc["ui-comments"] = sNewComment;
+                updateLVI(xc);
             }
         }
 

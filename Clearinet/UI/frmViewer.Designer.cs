@@ -884,7 +884,7 @@ namespace Clearinet
             // miViewMinimize
             // 
             this.miViewMinimize.Name = "miViewMinimize";
-            this.miViewMinimize.ShortcutKeys = System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.M;
+            this.miViewMinimize.ShortcutKeys = ((System.Windows.Forms.Keys)((System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.M)));
             this.miViewMinimize.Size = new System.Drawing.Size(224, 22);
             this.miViewMinimize.Text = "&Minimize to Tray";
             this.miViewMinimize.Click += new System.EventHandler(this.miViewMinimize_Click);
@@ -1215,16 +1215,16 @@ namespace Clearinet
             this.tsbScreenshot.Click += new System.EventHandler(this.tsbScreenshot_Click);
             // 
             // tsbStopwatch
-            //
+            // 
             this.tsbStopwatch.AccessibleName = "Stopwatch";
             this.tsbStopwatch.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
             this.tsbStopwatch.Name = "tsbStopwatch";
-            this.tsbStopwatch.Size = new System.Drawing.Size(24, 24);
-            this.tsbStopwatch.Text = "\u23F1\uFE0F";
+            this.tsbStopwatch.Size = new System.Drawing.Size(30, 24);
+            this.tsbStopwatch.Text = "⏱️";
             this.tsbStopwatch.ToolTipText = "Basic timer. Left-click to start/stop, right-click to clear.";
             this.tsbStopwatch.Click += new System.EventHandler(this.tsbStopwatch_Click);
             this.tsbStopwatch.MouseDown += new System.Windows.Forms.MouseEventHandler(this.tsbStopwatch_MouseDown);
-            //
+            // 
             // tssBeforeExt
             // 
             this.tssBeforeExt.Name = "tssBeforeExt";
@@ -1273,7 +1273,7 @@ namespace Clearinet
             this.lblTodo.Location = new System.Drawing.Point(393, 2);
             this.lblTodo.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblTodo.Name = "lblTodo";
-            this.lblTodo.Size = new System.Drawing.Size(205, 17);
+            this.lblTodo.Size = new System.Drawing.Size(206, 19);
             this.lblTodo.TabIndex = 3;
             this.lblTodo.Text = "Soon, cool stuff will appear here.";
             // 
@@ -1317,7 +1317,7 @@ namespace Clearinet
             this.lvExchanges.Location = new System.Drawing.Point(0, 0);
             this.lvExchanges.Margin = new System.Windows.Forms.Padding(4);
             this.lvExchanges.Name = "lvExchanges";
-            this.lvExchanges.Size = new System.Drawing.Size(357, 476);
+            this.lvExchanges.Size = new System.Drawing.Size(357, 474);
             this.lvExchanges.Sorting = System.Windows.Forms.SortOrder.Ascending;
             this.lvExchanges.TabIndex = 3;
             this.lvExchanges.UseCompatibleStateImageBehavior = false;
@@ -1416,26 +1416,26 @@ namespace Clearinet
             // 
             this.miExchangeCopyUrl.Name = "miExchangeCopyUrl";
             this.miExchangeCopyUrl.ShortcutKeyDisplayString = "Ctrl+U";
-            this.miExchangeCopyUrl.Size = new System.Drawing.Size(155, 22);
+            this.miExchangeCopyUrl.Size = new System.Drawing.Size(165, 22);
             this.miExchangeCopyUrl.Text = "Just &Url";
             this.miExchangeCopyUrl.Click += new System.EventHandler(this.miExchangeCopyUrl_Click);
             // 
             // miExchangeCopyHeaders
             // 
             this.miExchangeCopyHeaders.Name = "miExchangeCopyHeaders";
-            this.miExchangeCopyHeaders.Size = new System.Drawing.Size(155, 22);
+            this.miExchangeCopyHeaders.Size = new System.Drawing.Size(165, 22);
             this.miExchangeCopyHeaders.Text = "&Headers";
             this.miExchangeCopyHeaders.Click += new System.EventHandler(this.miExchangeCopyHeaders_Click);
             // 
             // toolStripMenuItem6
             // 
             this.toolStripMenuItem6.Name = "toolStripMenuItem6";
-            this.toolStripMenuItem6.Size = new System.Drawing.Size(152, 6);
+            this.toolStripMenuItem6.Size = new System.Drawing.Size(162, 6);
             // 
             // miExchangeCopyColumn
             // 
             this.miExchangeCopyColumn.Name = "miExchangeCopyColumn";
-            this.miExchangeCopyColumn.Size = new System.Drawing.Size(155, 22);
+            this.miExchangeCopyColumn.Size = new System.Drawing.Size(165, 22);
             this.miExchangeCopyColumn.Text = "(This Column)";
             this.miExchangeCopyColumn.Click += new System.EventHandler(this.miExchangeCopyColumn_Click);
             // 
@@ -1556,7 +1556,7 @@ namespace Clearinet
             // pnlLeftBottom
             // 
             this.pnlLeftBottom.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.pnlLeftBottom.Location = new System.Drawing.Point(0, 476);
+            this.pnlLeftBottom.Location = new System.Drawing.Point(0, 474);
             this.pnlLeftBottom.Name = "pnlLeftBottom";
             this.pnlLeftBottom.Size = new System.Drawing.Size(357, 22);
             this.pnlLeftBottom.TabIndex = 5;
@@ -1571,10 +1571,10 @@ namespace Clearinet
             this.txtQuickExec.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.txtQuickExec.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.txtQuickExec.ForeColor = System.Drawing.Color.Cyan;
-            this.txtQuickExec.Location = new System.Drawing.Point(0, 498);
+            this.txtQuickExec.Location = new System.Drawing.Point(0, 496);
             this.txtQuickExec.Margin = new System.Windows.Forms.Padding(4);
             this.txtQuickExec.Name = "txtQuickExec";
-            this.txtQuickExec.Size = new System.Drawing.Size(357, 20);
+            this.txtQuickExec.Size = new System.Drawing.Size(357, 22);
             this.txtQuickExec.TabIndex = 4;
             this.txtQuickExec.OnExecute += new Clearinet.ExecuteHandler(this.txtQuickExec_OnExecute);
             // 
@@ -1612,11 +1612,11 @@ namespace Clearinet
             // 
             this.pageStatistics.Controls.Add(this.rtbStatistics);
             this.pageStatistics.ImageIndex = 0;
-            this.pageStatistics.Location = new System.Drawing.Point(4, 25);
+            this.pageStatistics.Location = new System.Drawing.Point(4, 26);
             this.pageStatistics.Margin = new System.Windows.Forms.Padding(4);
             this.pageStatistics.Name = "pageStatistics";
             this.pageStatistics.Padding = new System.Windows.Forms.Padding(4);
-            this.pageStatistics.Size = new System.Drawing.Size(678, 489);
+            this.pageStatistics.Size = new System.Drawing.Size(678, 488);
             this.pageStatistics.TabIndex = 0;
             this.pageStatistics.Text = "Statistics";
             this.pageStatistics.UseVisualStyleBackColor = true;
@@ -1629,7 +1629,7 @@ namespace Clearinet
             this.rtbStatistics.Location = new System.Drawing.Point(4, 4);
             this.rtbStatistics.Name = "rtbStatistics";
             this.rtbStatistics.ReadOnly = true;
-            this.rtbStatistics.Size = new System.Drawing.Size(670, 481);
+            this.rtbStatistics.Size = new System.Drawing.Size(670, 480);
             this.rtbStatistics.TabIndex = 0;
             this.rtbStatistics.Text = "";
             // 
@@ -1639,11 +1639,11 @@ namespace Clearinet
             this.pageInspectors.Controls.Add(this.pnlTamper);
             this.pageInspectors.Controls.Add(this.splitRequestResponse);
             this.pageInspectors.Controls.Add(this.tabsRequest);
-            this.pageInspectors.Location = new System.Drawing.Point(4, 25);
+            this.pageInspectors.Location = new System.Drawing.Point(4, 26);
             this.pageInspectors.Margin = new System.Windows.Forms.Padding(4);
             this.pageInspectors.Name = "pageInspectors";
             this.pageInspectors.Padding = new System.Windows.Forms.Padding(4);
-            this.pageInspectors.Size = new System.Drawing.Size(678, 489);
+            this.pageInspectors.Size = new System.Drawing.Size(678, 488);
             this.pageInspectors.TabIndex = 1;
             this.pageInspectors.Text = "Inspectors";
             this.pageInspectors.UseVisualStyleBackColor = true;
@@ -1657,7 +1657,7 @@ namespace Clearinet
             this.tabsResponse.Multiline = true;
             this.tabsResponse.Name = "tabsResponse";
             this.tabsResponse.SelectedIndex = 0;
-            this.tabsResponse.Size = new System.Drawing.Size(670, 254);
+            this.tabsResponse.Size = new System.Drawing.Size(670, 253);
             this.tabsResponse.TabIndex = 1;
             this.tabsResponse.SelectedIndexChanged += new System.EventHandler(this.tabsResponse_SelectedIndexChanged);
             // 
@@ -1755,20 +1755,20 @@ namespace Clearinet
             // 
             // pageEncore
             // 
-            this.pageEncore.Location = new System.Drawing.Point(4, 25);
+            this.pageEncore.Location = new System.Drawing.Point(4, 26);
             this.pageEncore.Margin = new System.Windows.Forms.Padding(4);
             this.pageEncore.Name = "pageEncore";
-            this.pageEncore.Size = new System.Drawing.Size(678, 489);
+            this.pageEncore.Size = new System.Drawing.Size(678, 488);
             this.pageEncore.TabIndex = 2;
             this.pageEncore.Text = "Encore";
             this.pageEncore.UseVisualStyleBackColor = true;
             // 
             // pageComposer
             // 
-            this.pageComposer.Location = new System.Drawing.Point(4, 25);
+            this.pageComposer.Location = new System.Drawing.Point(4, 26);
             this.pageComposer.Margin = new System.Windows.Forms.Padding(4);
             this.pageComposer.Name = "pageComposer";
-            this.pageComposer.Size = new System.Drawing.Size(678, 489);
+            this.pageComposer.Size = new System.Drawing.Size(678, 488);
             this.pageComposer.TabIndex = 3;
             this.pageComposer.Text = "Composer";
             this.pageComposer.UseVisualStyleBackColor = true;
@@ -1777,10 +1777,10 @@ namespace Clearinet
             // 
             this.pageLog.Controls.Add(this.rtbLog);
             this.pageLog.Controls.Add(this.txtLogSearch);
-            this.pageLog.Location = new System.Drawing.Point(4, 25);
+            this.pageLog.Location = new System.Drawing.Point(4, 26);
             this.pageLog.Margin = new System.Windows.Forms.Padding(4);
             this.pageLog.Name = "pageLog";
-            this.pageLog.Size = new System.Drawing.Size(678, 489);
+            this.pageLog.Size = new System.Drawing.Size(678, 488);
             this.pageLog.TabIndex = 4;
             this.pageLog.Text = "Log";
             this.pageLog.UseVisualStyleBackColor = true;
@@ -1794,7 +1794,7 @@ namespace Clearinet
             this.rtbLog.Margin = new System.Windows.Forms.Padding(4);
             this.rtbLog.Name = "rtbLog";
             this.rtbLog.ReadOnly = true;
-            this.rtbLog.Size = new System.Drawing.Size(678, 466);
+            this.rtbLog.Size = new System.Drawing.Size(678, 463);
             this.rtbLog.TabIndex = 0;
             this.rtbLog.Text = "";
             this.rtbLog.WordWrap = false;
@@ -1806,9 +1806,9 @@ namespace Clearinet
             this.txtLogSearch.AccessibleName = "Search log";
             this.txtLogSearch.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.txtLogSearch.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.txtLogSearch.Location = new System.Drawing.Point(0, 466);
+            this.txtLogSearch.Location = new System.Drawing.Point(0, 463);
             this.txtLogSearch.Name = "txtLogSearch";
-            this.txtLogSearch.Size = new System.Drawing.Size(678, 23);
+            this.txtLogSearch.Size = new System.Drawing.Size(678, 25);
             this.txtLogSearch.TabIndex = 1;
             this.txtLogSearch.KeyDown += new System.Windows.Forms.KeyEventHandler(this.txtLogSearch_KeyDown);
             // 
@@ -1831,7 +1831,7 @@ namespace Clearinet
             // 
             // frmViewer
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 16F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 17F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1043, 627);
             this.Controls.Add(this.splitterMain);
