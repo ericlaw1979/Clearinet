@@ -4049,6 +4049,41 @@ namespace Clearinet
             frmHostRemap.ConfigureHOSTS();
         }
 
+        private void tsbBrowse_ButtonClick(object sender, EventArgs e)
+        {
+            // Get the first selected exchange, and if it has a URL, launch it in the default browser.
+            Exchange xc = GetFirstSelectedExchange();
+            if (xc.fullUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            {
+                Utilities.LaunchHyperlink(xc.fullUrl);
+            }
+        }
 
+        private void tsbBrowseChrome_Click(object sender, EventArgs e)
+        {
+            Exchange xc = GetFirstSelectedExchange();
+            if (xc.fullUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            {
+                Utilities.LaunchNative(CApp.Prefs.GetStringPref("user.paths.browsers.chrome", "chrome.exe"), xc.fullUrl);
+            }
+        }
+
+        private void tsbBrowseFirefox_Click(object sender, EventArgs e)
+        {
+            Exchange xc = GetFirstSelectedExchange();
+            if (xc.fullUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            {
+                Utilities.LaunchNative(CApp.Prefs.GetStringPref("user.paths.browsers.firefox", "firefox.exe"), xc.fullUrl);
+            }
+        }
+
+        private void tsbBrowseEdge_Click(object sender, EventArgs e)
+        {
+            Exchange xc = GetFirstSelectedExchange();
+            if (xc.fullUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            {
+                Utilities.LaunchNative(CApp.Prefs.GetStringPref("user.paths.browsers.edge", "msedge.exe"), xc.fullUrl);
+            }
+        }
     }
 }

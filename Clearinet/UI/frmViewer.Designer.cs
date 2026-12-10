@@ -214,6 +214,10 @@ namespace Clearinet
             this.txtLogSearch = new System.Windows.Forms.TextBox();
             this.imglistIcons = new System.Windows.Forms.ImageList(this.components);
             this.splitterMain = new System.Windows.Forms.Splitter();
+            this.tsbBrowse = new System.Windows.Forms.ToolStripSplitButton();
+            this.tsbBrowseChrome = new System.Windows.Forms.ToolStripMenuItem();
+            this.tsbBrowseFirefox = new System.Windows.Forms.ToolStripMenuItem();
+            this.tsbBrowseEdge = new System.Windows.Forms.ToolStripMenuItem();
             miViewSplitter3 = new System.Windows.Forms.ToolStripSeparator();
             miViewSplitter2 = new System.Windows.Forms.ToolStripSeparator();
             miFileSplit1 = new System.Windows.Forms.ToolStripSeparator();
@@ -1096,6 +1100,7 @@ namespace Clearinet
             this.tsmiNameViewer,
             this.tsbComment,
             this.tsbDecompress,
+            this.tsbBrowse,
             this.tsddbRemove,
             this.tsddbKeepOnly,
             this.tsbScreenshot,
@@ -1829,6 +1834,42 @@ namespace Clearinet
             this.splitterMain.TabStop = false;
             this.splitterMain.DoubleClick += new System.EventHandler(this.splitterMain_DoubleClick);
             // 
+            // tsbBrowse
+            // 
+            this.tsbBrowse.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this.tsbBrowse.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.tsbBrowseChrome,
+            this.tsbBrowseFirefox,
+            this.tsbBrowseEdge});
+            this.tsbBrowse.Image = ((System.Drawing.Image)(resources.GetObject("tsbBrowse.Image")));
+            this.tsbBrowse.ImageTransparentColor = System.Drawing.Color.Magenta;
+            this.tsbBrowse.Name = "tsbBrowse";
+            this.tsbBrowse.Size = new System.Drawing.Size(66, 24);
+            this.tsbBrowse.Text = "Browse";
+            this.tsbBrowse.TextImageRelation = System.Windows.Forms.TextImageRelation.TextBeforeImage;
+            this.tsbBrowse.ButtonClick += new System.EventHandler(this.tsbBrowse_ButtonClick);
+            // 
+            // tsbBrowseChrome
+            // 
+            this.tsbBrowseChrome.Name = "tsbBrowseChrome";
+            this.tsbBrowseChrome.Size = new System.Drawing.Size(180, 22);
+            this.tsbBrowseChrome.Text = "&Chrome";
+            this.tsbBrowseChrome.Click += new System.EventHandler(this.tsbBrowseChrome_Click);
+            // 
+            // tsbBrowseFirefox
+            // 
+            this.tsbBrowseFirefox.Name = "tsbBrowseFirefox";
+            this.tsbBrowseFirefox.Size = new System.Drawing.Size(180, 22);
+            this.tsbBrowseFirefox.Text = "&Firefox";
+            this.tsbBrowseFirefox.Click += new System.EventHandler(this.tsbBrowseFirefox_Click);
+            // 
+            // tsbBrowseEdge
+            // 
+            this.tsbBrowseEdge.Name = "tsbBrowseEdge";
+            this.tsbBrowseEdge.Size = new System.Drawing.Size(180, 22);
+            this.tsbBrowseEdge.Text = "&Edge";
+            this.tsbBrowseEdge.Click += new System.EventHandler(this.tsbBrowseEdge_Click);
+            // 
             // frmViewer
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 17F);
@@ -2065,6 +2106,10 @@ namespace Clearinet
         private System.Windows.Forms.ToolStripMenuItem miRulesHideImages;
         private System.Windows.Forms.ToolStripMenuItem miRulesHosts;
         private System.Windows.Forms.ToolStripMenuItem miEditMarkGreen;
+        private System.Windows.Forms.ToolStripSplitButton tsbBrowse;
+        private System.Windows.Forms.ToolStripMenuItem tsbBrowseChrome;
+        private System.Windows.Forms.ToolStripMenuItem tsbBrowseFirefox;
+        private System.Windows.Forms.ToolStripMenuItem tsbBrowseEdge;
     }
 }
 
