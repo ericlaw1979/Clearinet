@@ -122,6 +122,18 @@ namespace Clearinet.UI
                                 XC["x-replywithfile"] = rule._sAction;
                             }
                         }
+                        if (rule._bDisableAfterMatch)
+                        {
+                            // Issue: *Technically* we shouldn't be mutating the rule without a write lock, but
+                            // the many reason for holding a lock is to lock the *LIST* of rules from being modified
+                            // while we're iterating over it. The list itself is not being modified in a way that
+                            // would break the iteration.
+                            rule.IsEnabled = false;
+                            // TODO: we need to update the ListViewItem to reflect the disabled state, and
+                            // if the editor is active, we need to update the checkbox there too.
+                        }
+
+                        // TODO: We may not want to break here if the Action isn't a "final" one.
                         break;
                     }
                 }
