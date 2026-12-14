@@ -91,11 +91,16 @@ namespace Clearinet.UI
             UpdateRuleViewItem(ER);
         }
 
+
+        /// <summary>
+        /// Iterate the list of rules in order. If a rule matches, apply its action and if the Action
+        /// is considered "Final" (e.g. does more than modify a flag or add a delay) then stop the
+        /// iteration at that point.
+        /// </summary>
+        /// <param name="XC"></param>
         internal void EvaluateRules(Exchange XC)
         {
             if (!_bEncoreEnabled) return;
-
-            // TODO: Evaluate the enabled rules and apply matching actions before sending the request.
 
             try
             {
@@ -146,13 +151,15 @@ namespace Clearinet.UI
 
         private void actGenerateRulesForSAZ(string sFilename)
         {
-            // Load the SAZ file and generate rules for each exchange.
+            // Load the SAZ file and generate rules for each Exchange.
             try
             {
                 var saz = SAZFile.LoadFrom(sFilename);
                 foreach (var xc in saz.Exchanges)
                 {
                     CreateRuleForExchange(xc);
+                    // ISSUE: If the user picked "For playback" then the new rule should DisableOnMatch set
+                    // for scenarios where that makes sense (cases where there are duplicate URLs)
                 }
             }
             catch (Exception ex)
