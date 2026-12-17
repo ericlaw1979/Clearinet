@@ -1346,6 +1346,7 @@ namespace Clearinet.CaptureEngine
                     Trace.WriteLine($"!!!!! CONNECT #{xc.id} is establishing a new CONNECT'ed Pipe using thread #{Environment.CurrentManagedThreadId}.");
                 }
 
+                RecordTlsConnectionInfo(xc, (SslStream)upstreamPipe.Stream, "SERVER");
                 xc.Timers.ServerConnected = DateTime.Now;
                 xc.ResponseHeaders = new HTTPResponseHeaders(200, "Decrypting Connection Established", new[]
                 {
@@ -1392,6 +1393,8 @@ namespace Clearinet.CaptureEngine
                 var clientTls = new SslStream(clientStream, false);
                 clientTls.AuthenticateAsServer(certServer, false, CONFIG.oAcceptedClientProtocols, false);
                 clientPipe.SetStream(clientTls);
+                RecordTlsConnectionInfo(xc, clientTls, "CLIENT");
+                UpdateUIForExchange(xc);
                 {
                     var clientReader = clientPipe.Reader;
                     while (!token.IsCancellationRequested)
@@ -1486,6 +1489,16 @@ namespace Clearinet.CaptureEngine
             xc.Timers.ClientDoneResponse = DateTime.Now;
             xc.state = ExchangeState.Done;
             UpdateUIForExchange(xc);
+        }
+
+        internal static void RecordTlsConnectionInfo(Exchange xc, SslStream tls, string side)
+        {
+            string prefix = "HTTPS-" + side + "-";
+            xc[prefix + "VERSION"] = tls.SslProtocol.ToString();
+            xc[prefix + "CIPHER"] = tls.CipherAlgorithm + " " + tls.CipherStrength.ToString(CultureInfo.InvariantCulture) + "bits";
+            xc[prefix + "HASH"] = tls.HashAlgorithm + " " + tls.HashStrength.ToString(CultureInfo.InvariantCulture) + "bits";
+            xc[prefix + "KEYEXCHANGE"] = tls.KeyExchangeAlgorithm + " " + tls.KeyExchangeStrength.ToString(CultureInfo.InvariantCulture) + "bits";
+            xc[prefix + "MUTUALAUTH"] = tls.IsMutuallyAuthenticated.ToString();
         }
 
         private bool callbackValidateServerCertificate(Exchange xc, string targetHost, object sender, X509Certificate certificate, X509Chain chain, SslPolicyErrors sslPolicyErrors)

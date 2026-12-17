@@ -141,9 +141,16 @@ an Exchange has the `x-no-decrypt` flag, Clearinet establishes a blind TCP tunne
 and copies bytes in both directions. With decryption enabled, Clearinet sends the
 CONNECT success response, authenticates the client side with a generated leaf
 certificate, authenticates an upstream TLS connection, and then processes the
-decrypted HTTP/1.x traffic. The certificate provider caches generated leaf
-certificates and exposes cache cleanup through its abstraction. Root creation is
-serialized separately from leaf creation. Requests for the same normalized hostname
+decrypted HTTP/1.x traffic. The CONNECT exchange's `oFlags` records each
+successfully secured leg under `HTTPS-CLIENT-` or `HTTPS-SERVER-`, with `VERSION`,
+`CIPHER`, `HASH`, `KEYEXCHANGE`, and `MUTUALAUTH` values reported by SslStream.
+The algorithm flags include their strength in bits; values such as `None 0bits`
+reflect what the framework reports. Upstream metadata is also recorded when a
+pooled TLS connection is reused. Blind tunnels do not expose negotiated TLS details.
+
+The certificate provider caches generated leaf certificates and exposes cache
+cleanup through its abstraction. Root creation is serialized separately from leaf
+creation. Requests for the same normalized hostname
 wait for and reuse its certificate, while different hostnames can be generated in
 parallel. On a memory-cache miss, valid leaves in the current user's Personal store
 are reused only if their identity matches and their certificate chain ends at the

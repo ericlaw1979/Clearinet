@@ -1,6 +1,8 @@
+using Clearinet;
 using Clearinet.CaptureEngine;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -68,6 +70,40 @@ namespace CaptureEngine.Tests
                 Assert.ThrowsException<ObjectDisposedException>(() => connection.ClientPipe.Stream.ReadByte());
                 Assert.ThrowsException<ObjectDisposedException>(() => connection.ServerPipe.Stream.ReadByte());
             }
+        }
+
+        [TestMethod]
+        public async Task RecordTlsConnectionInfo_RecordsEachLegAndReusedServerStream()
+        {
+            using (var connection = await TunnelConnection.CreateAsync(true))
+            {
+                var exchange = new Exchange(null, null);
+                var serverTls = (SslStream)connection.ServerPipe.Stream;
+                var clientTls = (SslStream)connection.ClientPipe.Stream;
+
+                TcpCaptureEngineListener.RecordTlsConnectionInfo(exchange, serverTls, "SERVER");
+                AssertTlsFlags(exchange, serverTls, "SERVER");
+                Assert.IsNull(exchange["HTTPS-CLIENT-VERSION"]);
+
+                TcpCaptureEngineListener.RecordTlsConnectionInfo(exchange, clientTls, "CLIENT");
+                AssertTlsFlags(exchange, clientTls, "CLIENT");
+                AssertTlsFlags(exchange, serverTls, "SERVER");
+
+                var reusedExchange = new Exchange(null, null);
+                TcpCaptureEngineListener.RecordTlsConnectionInfo(reusedExchange, serverTls, "SERVER");
+                AssertTlsFlags(reusedExchange, serverTls, "SERVER");
+                Assert.IsNull(reusedExchange["HTTPS-CLIENT-VERSION"]);
+            }
+        }
+
+        private static void AssertTlsFlags(Exchange exchange, SslStream tls, string side)
+        {
+            string prefix = "HTTPS-" + side + "-";
+            Assert.AreEqual("Tls12", exchange[prefix + "VERSION"]);
+            Assert.AreEqual(tls.CipherAlgorithm + " " + tls.CipherStrength.ToString(CultureInfo.InvariantCulture) + "bits", exchange[prefix + "CIPHER"]);
+            Assert.AreEqual(tls.HashAlgorithm + " " + tls.HashStrength.ToString(CultureInfo.InvariantCulture) + "bits", exchange[prefix + "HASH"]);
+            Assert.AreEqual(tls.KeyExchangeAlgorithm + " " + tls.KeyExchangeStrength.ToString(CultureInfo.InvariantCulture) + "bits", exchange[prefix + "KEYEXCHANGE"]);
+            Assert.AreEqual("False", exchange[prefix + "MUTUALAUTH"]);
         }
 
         private static async Task CompletesAsync(Task task)
