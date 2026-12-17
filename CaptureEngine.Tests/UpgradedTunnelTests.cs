@@ -81,6 +81,7 @@ namespace CaptureEngine.Tests
                 var serverTls = (SslStream)connection.ServerPipe.Stream;
                 var clientTls = (SslStream)connection.ClientPipe.Stream;
 
+                exchange["HTTPS-SERVER-MUTUALAUTH"] = "True";
                 TcpCaptureEngineListener.RecordTlsConnectionInfo(exchange, serverTls, "SERVER");
                 AssertTlsFlags(exchange, serverTls, "SERVER");
                 Assert.IsNull(exchange["HTTPS-CLIENT-VERSION"]);
@@ -93,6 +94,12 @@ namespace CaptureEngine.Tests
                 TcpCaptureEngineListener.RecordTlsConnectionInfo(reusedExchange, serverTls, "SERVER");
                 AssertTlsFlags(reusedExchange, serverTls, "SERVER");
                 Assert.IsNull(reusedExchange["HTTPS-CLIENT-VERSION"]);
+
+                using (var mutualTls = new MutuallyAuthenticatedStream(clientTls))
+                {
+                    TcpCaptureEngineListener.RecordTlsConnectionInfo(exchange, mutualTls, "CLIENT");
+                    Assert.AreEqual("True", exchange["HTTPS-CLIENT-MUTUALAUTH"]);
+                }
             }
         }
 
@@ -103,7 +110,8 @@ namespace CaptureEngine.Tests
             Assert.AreEqual(tls.CipherAlgorithm + " " + tls.CipherStrength.ToString(CultureInfo.InvariantCulture) + "bits", exchange[prefix + "CIPHER"]);
             Assert.AreEqual(tls.HashAlgorithm + " " + tls.HashStrength.ToString(CultureInfo.InvariantCulture) + "bits", exchange[prefix + "HASH"]);
             Assert.AreEqual(tls.KeyExchangeAlgorithm + " " + tls.KeyExchangeStrength.ToString(CultureInfo.InvariantCulture) + "bits", exchange[prefix + "KEYEXCHANGE"]);
-            Assert.AreEqual("False", exchange[prefix + "MUTUALAUTH"]);
+            Assert.IsFalse(tls.IsMutuallyAuthenticated);
+            Assert.IsNull(exchange[prefix + "MUTUALAUTH"]);
         }
 
         private static async Task CompletesAsync(Task task)
@@ -123,6 +131,25 @@ namespace CaptureEngine.Tests
                 offset += read;
             }
             return bytes;
+        }
+
+        private sealed class MutuallyAuthenticatedStream : SslStream
+        {
+            private readonly SslStream _inner;
+
+            internal MutuallyAuthenticatedStream(SslStream inner) : base(inner, true)
+            {
+                _inner = inner;
+            }
+
+            public override bool IsMutuallyAuthenticated => true;
+            public override System.Security.Authentication.SslProtocols SslProtocol => _inner.SslProtocol;
+            public override System.Security.Authentication.CipherAlgorithmType CipherAlgorithm => _inner.CipherAlgorithm;
+            public override int CipherStrength => _inner.CipherStrength;
+            public override System.Security.Authentication.HashAlgorithmType HashAlgorithm => _inner.HashAlgorithm;
+            public override int HashStrength => _inner.HashStrength;
+            public override System.Security.Authentication.ExchangeAlgorithmType KeyExchangeAlgorithm => _inner.KeyExchangeAlgorithm;
+            public override int KeyExchangeStrength => _inner.KeyExchangeStrength;
         }
 
         private sealed class TunnelConnection : IDisposable

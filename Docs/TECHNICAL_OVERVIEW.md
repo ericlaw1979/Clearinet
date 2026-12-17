@@ -143,7 +143,8 @@ CONNECT success response, authenticates the client side with a generated leaf
 certificate, authenticates an upstream TLS connection, and then processes the
 decrypted HTTP/1.x traffic. The CONNECT exchange's `oFlags` records each
 successfully secured leg under `HTTPS-CLIENT-` or `HTTPS-SERVER-`, with `VERSION`,
-`CIPHER`, `HASH`, `KEYEXCHANGE`, and `MUTUALAUTH` values reported by SslStream.
+`CIPHER`, `HASH`, and `KEYEXCHANGE` values reported by SslStream. `MUTUALAUTH`
+is present with the value `True` only when the connection is mutually authenticated.
 The algorithm flags include their strength in bits; values such as `None 0bits`
 reflect what the framework reports. Upstream metadata is also recorded when a
 pooled TLS connection is reused. Blind tunnels do not expose negotiated TLS details.

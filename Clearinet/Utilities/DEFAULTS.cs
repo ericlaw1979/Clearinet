@@ -8,8 +8,8 @@
         // "lists.common_response_headers"  
         public const string sPopularResponseHeaders = "Access-Control-Allow-Origin,Age,Allow,Cache-Control,Connection,Content-Encoding,Content-Length,Content-Type,ETag,Expires,Last-Modified,Location,Server,Set-Cookie,Strict-Transport-Security,Vary,WWW-Authenticate";
 
-        // "lists.common_exchange_flags"  // TODO: Flesh this out.
-        public const string sPopularExchangeFlags = "X-BreakRequest,X-BreakResponse,X-ClientIP,ui-comments";
+        // "lists.common_exchange_flags"  // Shown by Custom Columns autocomplete dropdown
+        public const string sPopularExchangeFlags = "X-BreakRequest,X-BreakResponse,X-ClientIP,ui-comments,HTTPS-Client-Version,HTTPS-Server-Version,HTTPS-Server-Cipher,HTTPS-Server-KeyExchange,HTTPS-Server-Hash";
 
         public const string sPopularHTTPMethods = "GET,POST,PUT,DELETE,HEAD,OPTIONS,PATCH,TRACE,CONNECT";
 

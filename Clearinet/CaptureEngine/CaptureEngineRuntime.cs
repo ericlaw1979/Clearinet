@@ -1371,6 +1371,9 @@ namespace Clearinet.CaptureEngine
                 await clientStream.FlushAsync(token).ConfigureAwait(false);
                 xc.Timers.ClientDoneResponse = DateTime.Now;
 
+                xc.state = ExchangeState.ReadingResponseBody;
+                xc.state = ExchangeState.AutoTamperResponseBefore;
+                xc.state = ExchangeState.Done;
                 UpdateUIForExchange(xc);
 
                 // At this point, we have sent the HTTP/200 Connected to the client, and we are ready
@@ -1498,7 +1501,7 @@ namespace Clearinet.CaptureEngine
             xc[prefix + "CIPHER"] = tls.CipherAlgorithm + " " + tls.CipherStrength.ToString(CultureInfo.InvariantCulture) + "bits";
             xc[prefix + "HASH"] = tls.HashAlgorithm + " " + tls.HashStrength.ToString(CultureInfo.InvariantCulture) + "bits";
             xc[prefix + "KEYEXCHANGE"] = tls.KeyExchangeAlgorithm + " " + tls.KeyExchangeStrength.ToString(CultureInfo.InvariantCulture) + "bits";
-            xc[prefix + "MUTUALAUTH"] = tls.IsMutuallyAuthenticated.ToString();
+            xc[prefix + "MUTUALAUTH"] = tls.IsMutuallyAuthenticated ? bool.TrueString : null;
         }
 
         private bool callbackValidateServerCertificate(Exchange xc, string targetHost, object sender, X509Certificate certificate, X509Chain chain, SslPolicyErrors sslPolicyErrors)
