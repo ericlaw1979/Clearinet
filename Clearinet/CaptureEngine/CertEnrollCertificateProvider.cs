@@ -453,9 +453,14 @@ namespace Clearinet.CaptureEngine
             }
         }
 
-        void ICertificateProvider.ClearWindowsLeafCerts()
+        void ICertificateProvider.ClearLeafCerts()
         {
             ClearCache(false);
+        }
+
+        void ICertificateProvider.ClearAllCerts()
+        {
+            ClearCache(true);
         }
 
         private sealed class EnrollmentObjects : IDisposable

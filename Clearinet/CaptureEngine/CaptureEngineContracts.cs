@@ -10,7 +10,8 @@ namespace Clearinet.CaptureEngine
         bool IsRunning { get; }
         void Start();
         void Stop();
-        void ClearWindowsLeafCerts();
+        void ClearLeafCerts();
+        void ClearAllCerts();
         void ClearServerSocketPool();
     }
 
@@ -34,7 +35,8 @@ namespace Clearinet.CaptureEngine
         bool EnsureRootTrust();
         void ClearCache(bool clearRoot);
 
-        void ClearWindowsLeafCerts();
+        void ClearLeafCerts();
+        void ClearAllCerts();
     }
 
     internal sealed class CaptureEngineOptions

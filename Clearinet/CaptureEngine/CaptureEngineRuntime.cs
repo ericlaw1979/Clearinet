@@ -43,11 +43,19 @@ namespace Clearinet.CaptureEngine
 
         public bool IsRunning { get; private set; }
 
-        public void ClearWindowsLeafCerts()
+        public void ClearLeafCerts()
         {
             lock (_syncRoot)
             {
-                _listener?.ClearWindowsLeafCerts();
+                _listener?.ClearLeafCerts();
+            }
+        }
+
+        public void ClearAllCerts()
+        {
+            lock (_syncRoot)
+            {
+                _listener?.ClearAllCerts();
             }
         }
 
@@ -166,9 +174,14 @@ namespace Clearinet.CaptureEngine
             }
         }
 
-        public void ClearWindowsLeafCerts()
+        public void ClearLeafCerts()
         {
-            _certificateProvider.ClearWindowsLeafCerts();
+            _certificateProvider.ClearLeafCerts();
+        }
+
+        public void ClearAllCerts()
+        {
+            _certificateProvider.ClearAllCerts();
         }
 
         public void ClearServerSocketPool()

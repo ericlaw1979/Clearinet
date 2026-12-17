@@ -97,6 +97,8 @@ namespace Clearinet
         public static bool isQuietMode { get; set; } = false;
         public static bool isViewerMode { get; internal set; } = false;
         public static bool isCleanupMode { get; internal set; } = false;
+        public static bool isPreuninstallMode { get; internal set; } = false;
+
 
         public static int ListenPort
         {
@@ -153,6 +155,11 @@ namespace Clearinet
                 if (sSwitch.OICEquals("uncleanShutdown"))
                 {
                     isCleanupMode = true;
+                    return;  // Don't bother with any other arguments.
+                }
+                if (sSwitch.OICEquals("pre_uninstall"))
+                {
+                    isPreuninstallMode = true;
                     return;  // Don't bother with any other arguments.
                 }
 

@@ -386,6 +386,12 @@ Call un.CheckRunningInstances
 IfSilent SkipWipe
 
 MessageBox MB_ICONQUESTION|MB_YESNO|MB_DEFBUTTON2 "Delete all settings?$\n$\n(Choose NO if you intend to install later)" IDNO SkipWipe
+
+DetailPrint "Cleaning up certificates..."
+
+nsExec::ExecToStack '"$INSTDIR\Clearinet.exe" --pre_uninstall'
+
+
 DetailPrint "Removing files and registry keys..."
 
 SkipWipe:

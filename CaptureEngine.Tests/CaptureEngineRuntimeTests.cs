@@ -1,7 +1,7 @@
-using System;
-using System.Net;
 using Clearinet.CaptureEngine;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
+using System.Net;
 
 namespace CaptureEngine.Tests
 {
@@ -48,7 +48,7 @@ namespace CaptureEngine.Tests
                 () => listener);
 
             runtime.Start();
-            runtime.ClearWindowsLeafCerts();
+            runtime.ClearLeafCerts();
 
             Assert.AreEqual(1, listener.ClearWindowsLeafCertsCount);
             runtime.Dispose();
@@ -75,6 +75,8 @@ namespace CaptureEngine.Tests
             public int StartCount { get; private set; }
             public int StopCount { get; private set; }
             public int ClearWindowsLeafCertsCount { get; private set; }
+
+            public int ClearAllCertsCount { get; private set; }
             public int ClearServerSocketPoolCount { get; private set; }
             public int DisposeCount { get; private set; }
             public bool IsRunning { get; private set; }
@@ -91,9 +93,15 @@ namespace CaptureEngine.Tests
                 IsRunning = false;
             }
 
-            public void ClearWindowsLeafCerts()
+            public void ClearLeafCerts()
             {
                 ClearWindowsLeafCertsCount++;
+            }
+
+
+            public void ClearAllCerts()
+            {
+                ClearAllCertsCount++;
             }
 
             public void ClearServerSocketPool()

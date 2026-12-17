@@ -250,13 +250,15 @@ namespace Clearinet
 
         private void miClearLeafCerts_Click(object sender, EventArgs e)
         {
-            CApp._captureEngineRuntime?.ClearWindowsLeafCerts();
+            CApp._captureEngineRuntime?.ClearLeafCerts();
         }
 
         private void miHTTPSResetAllCerts_Click(object sender, EventArgs e)
         {
-            // TODO: Implement.
-            CApp.alert("nyi: reset all Certs");
+            // TODO: Implement recreation of the Clearinet root certificate and re-trusting it in the Windows certificate store.
+            CApp._captureEngineRuntime?.ClearAllCerts();
+
+            CApp.alert("nyi: recreate/retrust root Certs here rather than waiting.");
         }
 
         private void btnHTTPSActions_Click(object sender, EventArgs e)
