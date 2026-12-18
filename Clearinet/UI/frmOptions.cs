@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Clearinet.CaptureEngine;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -250,15 +251,26 @@ namespace Clearinet
 
         private void miClearLeafCerts_Click(object sender, EventArgs e)
         {
-            CApp._captureEngineRuntime?.ClearLeafCerts();
+            // TODO: We shouldn't be doing it like this. We should ask the CaptureEngine for the provider
+            // and it should create it on demand if it needs to.
+            CertEnrollCertificateProvider certMaker = new CaptureEngine.CertEnrollCertificateProvider();
+            certMaker.ClearCache(false);
         }
 
         private void miHTTPSResetAllCerts_Click(object sender, EventArgs e)
         {
-            // TODO: Implement recreation of the Clearinet root certificate and re-trusting it in the Windows certificate store.
-            CApp._captureEngineRuntime?.ClearAllCerts();
+            // We need to disable HTTPS decryption on the running instance because
+            // otherwise we could end up recreating the certificates while we're in the middle
+            // of blowing them away.
+            cbDecryptHTTPS.Checked = false;
+            CApp.Prefs.SetBoolPref("proxy.decrypt_https", false);
 
-            CApp.alert("nyi: recreate/retrust root Certs here rather than waiting.");
+
+            // TODO: We shouldn't be doing it like this. We should ask the CaptureEngine for the provider
+            // and it should create it on demand if it needs to.
+            CertEnrollCertificateProvider certMaker = new CaptureEngine.CertEnrollCertificateProvider();
+            certMaker.ClearCache(true);
+            certMaker.EnsureRootTrust();
         }
 
         private void btnHTTPSActions_Click(object sender, EventArgs e)

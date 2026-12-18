@@ -26,13 +26,15 @@ namespace Clearinet.CaptureEngine
         private static readonly object LeafKeySync = new object();
         // Store cleanup deletes private keys, so it must wait for all in-flight operations.
         private static readonly ReaderWriterLockSlim CertificateCleanupLock = new ReaderWriterLockSlim();
+
+        // TODO: Why isn't this static too? Having a shared lock but per-instance caches seems like a bug.
         // Per-instance cache: valid host certificates are returned from memory before the Windows store is queried.
         private readonly ConcurrentDictionary<string, HostCertificate> _hosts =
             new ConcurrentDictionary<string, HostCertificate>(StringComparer.OrdinalIgnoreCase);
         private readonly Func<X509Certificate2> _findRootCertificate;
         private readonly Func<string, X509Certificate2, X509Certificate2> _generateCertificate;
         private readonly Func<bool> _useWildcards;
-        // Per-instance root cache; when absent or invalid, the provider searches the Windows store.
+        // Cached Per-instance root cache. If absent or invalid, the Windows store will be searched for an existingn root.
         private volatile X509Certificate2 _root;
 
         internal CertEnrollCertificateProvider()
@@ -184,6 +186,9 @@ namespace Clearinet.CaptureEngine
 
         // Clears the in-memory host cache and deletes matching certificates/private keys from CurrentUser\My.
         // When clearRoot is true, it also removes the root certificate from the stores and memory cache.
+
+        // TODO: Maybe we want a more robust method that clears regardless of the /specific/ root ID, for the
+        // scenario where the user is uninstalling or whatever?
         public void ClearCache(bool clearRoot)
         {
             CertificateCleanupLock.EnterWriteLock();

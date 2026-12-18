@@ -94,9 +94,17 @@ namespace Clearinet
         /// Font-size in pixels for app UI.
         /// </summary>
         public static float flFontSize = 10.0F;
+
+        // Quiet mode instance; no UI.
         public static bool isQuietMode { get; set; } = false;
+
+        // Viewer mode instance; no traffic capture.
         public static bool isViewerMode { get; internal set; } = false;
+
+        // Have we been launched by Windows RunOnce because we were not exited cleanly?
         public static bool isCleanupMode { get; internal set; } = false;
+
+        // Have we been launched by the uninstaller to clean up settings and certs?
         public static bool isPreuninstallMode { get; internal set; } = false;
 
 

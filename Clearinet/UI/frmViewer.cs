@@ -7,7 +7,6 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
-using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -573,11 +572,8 @@ namespace Clearinet
                     WinINETInterop.RestoreDefaultProxySettings();
                 }
 
-                Debug.Assert(null == CApp._captureEngineRuntime);
-                // TODO: ARCH: Silly that we have to create a whole CaptureEngineRuntime just to clear the certs.
-                // We should have a static method for this.
-                var crt = new CaptureEngineRuntime(new CaptureEngineOptions(IPAddress.Loopback, 0));
-                crt.ClearAllCerts();
+                CertEnrollCertificateProvider certMaker = new CaptureEngine.CertEnrollCertificateProvider();
+                certMaker.ClearCache(true);
 
                 frmSplashScreen.CloseSplashScreen();
                 MessageBox.Show("Certificate cleanup has completed.", "Uninstalling");
